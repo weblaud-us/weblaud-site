@@ -1,4 +1,11 @@
 import type { LoaderFunctionArgs } from "react-router";
+import { DASHBOARD_PATH_PREFIXES } from "~/lib/dashboard-paths";
+
+// The admin panel, client portal and emailed-link pages: private, and served
+// by the weblaud-dashboard app (which also sends noindex on every page). A
+// crawler obeys only the group that best matches it, so every group repeats
+// these.
+const DISALLOW = DASHBOARD_PATH_PREFIXES.map((p) => `Disallow: ${p}`);
 
 export const loader = ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
@@ -95,7 +102,9 @@ export const loader = ({ request }: LoaderFunctionArgs) => {
     "# Content-Signal is not a standard robots.txt directive",
   ];
 
-  return new Response(lines.join("\n"), {
+  const body = lines.flatMap((line) => (line === "Allow: /" ? [line, ...DISALLOW] : [line]));
+
+  return new Response(body.join("\n"), {
     status: 200,
     headers: {
       "Content-Type": "text/plain",

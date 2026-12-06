@@ -34,7 +34,6 @@ import NavBar from "./components/ui/navBar";
 import { Toaster } from "./components/ui/sonner";
 import ErrorPage from "./components/ui/error-page";
 import { fetchOptional } from "./lib/api.server";
-import { requestPageUrl } from "./lib/request-url";
 import { captureFirstTouch } from "./lib/attribution";
 import { analyticsAllowed, gaBootstrapScript, needsConsentFor, readConsent } from "./lib/consent";
 import { ConsentBanner } from "./components/ui/consent-banner";
@@ -46,26 +45,8 @@ const IntroLoader = lazy(() => import("./components/ui/introLoader"));
 
 const GA_MEASUREMENT_ID = "G-16QLSZ8K04";
 
-/**
- * Pages Google Analytics must never see. Their URLs carry credentials
- * (/portal/accept-invite?uid=&token= — a token that claims the account;
- * unsubscribe links) or private client data (project ids, invoice pages), and
- * GA records the full page URL including the query string.
- */
-const PRIVATE_PATH_PREFIXES = ["/portal", "/cpadmin", "/email-preferences", "/sign"];
-
-function isPrivatePath(pathname: string): boolean {
-  return PRIVATE_PATH_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-}
-
 export async function loader({ request }: Route.LoaderArgs) {
-  // Only the marketing Footer uses it; /portal and /cpadmin render their own
-  // chrome, so they skip the backend call. See shouldRevalidate below.
-  const contactInfo = isPrivatePath(requestPageUrl(request).pathname)
-    ? null
-    : await fetchOptional<ContactInfo | null>("/contact-info", null);
+  const contactInfo = await fetchOptional<ContactInfo | null>("/contact-info", null);
   // Public by design (it is embedded in every Turnstile widget). Read at
   // runtime so a key change needs a restart, not a rebuild. See turnstile.tsx.
   const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? "";
@@ -88,17 +69,14 @@ export async function loader({ request }: Route.LoaderArgs) {
  * Nothing above changes between page views: env values, the visitor's
  * country and consent cookie, and contact details edited in the admin. So
  * the root loader re-runs after a form post (and on a fresh load), not on
- * every navigation. The one exception is leaving /portal or /cpadmin for a
- * marketing page, which needs the contact info those paths skip.
+ * every navigation.
  */
 export function shouldRevalidate({
-  currentUrl,
-  nextUrl,
   formMethod,
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) {
   if (formMethod && formMethod !== "GET") return defaultShouldRevalidate;
-  return isPrivatePath(currentUrl.pathname) && !isPrivatePath(nextUrl.pathname);
+  return false;
 }
 
 export const links: Route.LinksFunction = () => [
@@ -138,39 +116,18 @@ export const meta: Route.MetaFunction = () => {
 };
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { pathname } = useLocation();
   // Undefined while an error boundary renders after the root loader failed.
   const rootData = useRouteLoaderData<typeof loader>("root");
-  const privatePage = isPrivatePath(pathname);
-  // /portal and /cpadmin are dark-mode-only (see their layout.tsx), but Radix
-  // UI's dropdown/dialog/alert-dialog primitives portal their content to
-  // document.body by default — a sibling of those layouts' own "dark"-classed
-  // wrapper div, not a descendant. That broke the CSS-variable cascade
-  // (app.css's .dark overrides never reached the portaled content), so every
-  // popover/dialog in the portal and admin panel silently rendered with the
-  // light theme's colors — invisible white-on-white text in the notification
-  // bell, for one. Scoping "dark" to body instead keeps portaled content
-  // (also a body child) inside the same cascade, and only this route tree.
-  const isDarkChrome = pathname.startsWith("/portal") || pathname.startsWith("/cpadmin");
-
-  // GA isn't loaded on a private page's first load (see the <head> below), but
-  // a visitor who arrives on the marketing site and navigates client-side into
-  // /portal or /cpadmin already has gtag running — and GA4 tracks history
-  // changes on its own. Its documented opt-out flag stops that, and is cleared
-  // again on the way back to a public page.
-  useEffect(() => {
-    (window as unknown as Record<string, boolean>)[`ga-disable-${GA_MEASUREMENT_ID}`] = privatePage;
-  }, [privatePage]);
 
   const needsConsent = rootData?.needsConsent ?? false;
   const consent = rootData?.consent ?? null;
 
   // Where this visitor first came from, for lead attribution. A no-op once
-  // stored, never recorded from a portal/admin page, and — where consent is
-  // required — only after the visitor accepts (the banner records it then).
+  // stored, and, where consent is required, only after the visitor accepts
+  // (the banner records it then).
   useEffect(() => {
-    if (!privatePage && analyticsAllowed(needsConsent, consent)) captureFirstTouch();
-  }, [privatePage, needsConsent, consent]);
+    if (analyticsAllowed(needsConsent, consent)) captureFirstTouch();
+  }, [needsConsent, consent]);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -280,22 +237,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {/* Google Analytics (GA4) — public marketing pages only.
+        {/* Google Analytics (GA4).
             The page view is queued in dataLayer immediately, but gtag.js
             (~195 KB, with long tasks) is only fetched once the page has
             loaded and the main thread is idle, so it never competes with
             first paint on a phone. gtag.js replays the queue when it runs. */}
-        {!privatePage && (
-          <script
-            dangerouslySetInnerHTML={{
-              __html: gaBootstrapScript(GA_MEASUREMENT_ID, { needsConsent, consent }),
-            }}
-          />
-        )}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: gaBootstrapScript(GA_MEASUREMENT_ID, { needsConsent, consent }),
+          }}
+        />
       </head>
-      <body className={`[overflow-x:clip] antialiased${isDarkChrome ? " dark" : ""}`}>
+      <body className="[overflow-x:clip] antialiased">
         {children}
-        {needsConsent && !privatePage && <ConsentBanner initialChoice={consent} />}
+        {needsConsent && <ConsentBanner initialChoice={consent} />}
         <Toaster />
         <ScrollRestoration />
         <Scripts />
@@ -309,11 +264,6 @@ export default function App({ loaderData }: Route.ComponentProps) {
   const [showLoader, setShowLoader] = useState(false);
   const [isLoaderComplete, setIsLoaderComplete] = useState(true);
   const location = useLocation();
-  // Both /cpadmin and /portal have their own header/sidebar chrome (see
-  // routes/admin/layout.tsx and routes/portal/layout.tsx) and must never get
-  // the marketing NavBar/Footer stacked on top of it.
-  const hasOwnChrome =
-    location.pathname.startsWith("/cpadmin") || location.pathname.startsWith("/portal");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -331,9 +281,6 @@ export default function App({ loaderData }: Route.ComponentProps) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Not on the dashboards: they have their own scroll containers, and the
-    // per-frame loop and wheel smoothing made them feel laggy.
-    if (hasOwnChrome) return;
     // Smooth scrolling only applies to mouse/trackpad wheels — Lenis leaves
     // touch scrolling native — yet its animation-frame loop below would run
     // every frame on phones for nothing. Skip it there, and for anyone who
@@ -366,7 +313,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
       lenisRef.current = null;
       (window as any).lenis = null;
     };
-  }, [hasOwnChrome]);
+  }, []);
 
   // New page: start at the top, unless the link names a section (/#discuss),
   // which the hash effect below scrolls to instead.
@@ -399,10 +346,6 @@ export default function App({ loaderData }: Route.ComponentProps) {
     setShowLoader(false);
     setIsLoaderComplete(true);
   };
-
-  if (hasOwnChrome) {
-    return <Outlet />;
-  }
 
   return (
     // reducedMotion="user": framer-motion skips transform/layout animations
@@ -454,10 +397,6 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   // rendered here by hand. The root loader may itself have failed, hence the
   // optional read of its data.
   const rootData = useRouteLoaderData<typeof loader>("root");
-  const location = useLocation();
-  const isAdminRoute = location.pathname.startsWith("/cpadmin");
-  const isPortalRoute = location.pathname.startsWith("/portal");
-  const hasOwnChrome = isAdminRoute || isPortalRoute;
 
   let code: string | undefined;
   let badge = "Something went wrong";
@@ -502,23 +441,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       badge={badge}
       title={title}
       description={description}
-      primaryAction={
-        isAdminRoute
-          ? { label: "Back to Dashboard", to: "/cpadmin" }
-          : isPortalRoute
-            ? { label: "Back to Portal", to: "/portal" }
-            : { label: "Back to Home", to: "/" }
-      }
-      suggestions={hasOwnChrome ? [] : undefined}
+      primaryAction={{ label: "Back to Home", to: "/" }}
       detail={stack}
     />
   );
-
-  // The admin panel and client portal each have their own chrome and never
-  // render the marketing shell.
-  if (hasOwnChrome) {
-    return errorPage;
-  }
 
   return (
     <>

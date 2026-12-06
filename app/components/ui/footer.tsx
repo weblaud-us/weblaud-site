@@ -1,4 +1,5 @@
 import { Link, useRouteLoaderData } from "react-router";
+import { isDashboardPath } from "~/lib/dashboard-paths";
 import { FaFacebook, FaLinkedin, FaInstagram } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { IoIosMail } from "react-icons/io";
@@ -184,6 +185,7 @@ const Footer: React.FC<FooterProps> = ({ contactInfo }) => {
                   <li key={label}>
                     <Link
                       to={href}
+                      reloadDocument={isDashboardPath(href)}
                       className="group/link inline-flex items-center text-xs sm:text-sm font-barlow text-gray-400 hover:text-white transition-colors duration-200"
                     >
                       <span className="transition-transform duration-200 group-hover/link:translate-x-1">
@@ -226,6 +228,7 @@ const Footer: React.FC<FooterProps> = ({ contactInfo }) => {
               <Link
                 key={label}
                 to={href}
+                reloadDocument={isDashboardPath(href)}
                 className="hover:text-gray-300 transition-colors duration-200"
               >
                 {label}

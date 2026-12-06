@@ -18,10 +18,9 @@
 #  2. .env is exported into this shell before `pm2 startOrReload`. Nothing loads
 #     .env at runtime: there is no dotenv dependency and react-router-serve does
 #     not read .env files. PM2 hands its own environment to the child process,
-#     so exporting here is what actually delivers SESSION_SECRET and
-#     API_BASE_URL to the server. Drop the export (or the --update-env flag) and
-#     the app boots straight into "SESSION_SECRET environment variable must be
-#     set" and crash-loops.
+#     so exporting here is what actually delivers API_BASE_URL and the other
+#     settings to the server. Drop the export (or the --update-env flag) and
+#     the site falls back to its defaults (e.g. API_BASE_URL -> 127.0.0.1).
 #
 set -euo pipefail
 
@@ -36,9 +35,9 @@ if [ ! -f "$SITE_DIR/.env" ]; then
 fi
 
 # Fail loudly now rather than crash-looping under PM2 later.
-if ! grep -qE '^SESSION_SECRET=.+' "$SITE_DIR/.env"; then
-  echo "ERROR: SESSION_SECRET is unset or empty in .env — the server cannot boot." >&2
-  echo "       Generate one: node -e \"console.log(require('crypto').randomBytes(48).toString('base64url'))\"" >&2
+if ! grep -qE '^API_BASE_URL=.+' "$SITE_DIR/.env"; then
+  # Not a crash: every page would quietly fall back to placeholder content.
+  echo "ERROR: API_BASE_URL is unset or empty in .env — the site would render empty." >&2
   exit 1
 fi
 

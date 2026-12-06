@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
+import { isDashboardPath } from "~/lib/dashboard-paths";
 import { HiMenuAlt3, HiX } from "react-icons/hi";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import weblaudLogo from "~/assets/weblaud-logo.svg";
@@ -171,6 +172,7 @@ const NavBar = () => {
                     ) : (
                       <Link
                         to={item.href}
+                        reloadDocument={isDashboardPath(item.href)}
                         viewTransition={!item.href.startsWith("/#")}
                         aria-current={active ? "page" : undefined}
                         className={cn(
@@ -239,6 +241,7 @@ const NavBar = () => {
                     <li key={link.name}>
                       <Link
                         to={link.href}
+                        reloadDocument={isDashboardPath(link.href)}
                         onClick={() => setIsMobileMenuOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
@@ -266,6 +269,7 @@ const NavBar = () => {
                   <li key={link.name}>
                     <Link
                       to={link.href}
+                      reloadDocument={isDashboardPath(link.href)}
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="inline-flex min-h-11 items-center rounded-lg px-3 font-barlow text-sm font-medium text-gray-400 transition-colors duration-300 hover:text-white"
                     >
@@ -371,6 +375,7 @@ function NavDropdown({ item, active }: { item: NavItem; active: boolean }) {
             <li key={child.href}>
               <Link
                 to={child.href}
+                reloadDocument={isDashboardPath(child.href)}
                 viewTransition
                 className="flex min-h-11 flex-col justify-center rounded-xl px-3 py-2.5 transition-colors duration-300 hover:bg-white/[0.06]"
               >
