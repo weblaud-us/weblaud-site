@@ -2,7 +2,7 @@
 #
 # weblaud-site deploy. Run from the site directory on the server:
 #
-#   cd /var/www/weblaud-site && ./deploy.sh
+#   cd /var/www/weblaud/site && ./deploy.sh
 #
 # This is the script .github/workflows/deploy.yml invokes over SSH, so it must
 # stay executable and committed. It lives at the repo root (not scripts/)
