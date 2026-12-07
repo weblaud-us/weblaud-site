@@ -32,6 +32,8 @@ import { buildProductMeta } from "~/lib/product-schema";
 import { useBlurAnimation } from "~/hooks/useBlurAnimation";
 import { getBlurAnimationClasses } from "~/lib/animations";
 import { cn } from "~/lib/utils";
+import { fetchOptional } from "~/lib/api.server";
+import type { Insight } from "~/lib/types";
 
 export function headers() {
   return {
@@ -44,7 +46,11 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (!product) {
     throw new Response("Not Found", { status: 404 });
   }
-  return { product };
+  const insights = await fetchOptional<Insight[]>("/insights", []);
+  return {
+    product,
+    articles: insights.filter((article) => article.relatedProduct === product.slug).map(({ slug, title, summary }) => ({ slug, title, summary })),
+  };
 }
 
 export function meta({ data }: Route.MetaArgs) {
@@ -82,7 +88,7 @@ function SectionHeading({
 }
 
 export default function ProductDetailPage({ loaderData }: Route.ComponentProps) {
-  const { product } = loaderData;
+  const { product, articles } = loaderData;
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const otherProducts = products.filter((p) => p.slug !== product.slug);
   const updated = formatProductDate(product.updatedAt);
@@ -388,6 +394,24 @@ export default function ProductDetailPage({ loaderData }: Route.ComponentProps) 
             ))}
           </ul>
         </section>
+
+        {articles.length > 0 && (
+          <section aria-labelledby="product-insights" className="space-y-5">
+            <h2 id="product-insights" className="font-barlow text-xl font-bold tracking-tight text-white sm:text-2xl">
+              Guides to {product.name}
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {articles.map((article) => (
+                <li key={article.slug} className="space-y-2 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
+                  <Link to={`/insights/${article.slug}`} className="font-barlow font-semibold text-white hover:text-primary hover:underline">
+                    {article.title}
+                  </Link>
+                  <p className="text-sm leading-relaxed text-gray-400">{article.summary}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* More products */}
         {otherProducts.length > 0 && (

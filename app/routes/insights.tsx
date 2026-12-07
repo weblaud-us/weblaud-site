@@ -6,6 +6,8 @@ import SectionBadge from "~/components/ui/section-badge";
 import { useBlurAnimation, useBlurAnimationList } from "~/hooks/useBlurAnimation";
 import { getBlurAnimationClasses } from "~/lib/animations";
 import { fetchOptional } from "~/lib/api.server";
+import { resolveInsightImage } from "~/lib/insights.server";
+import { InsightImage } from "~/components/insights/InsightImage";
 import type { Insight } from "~/lib/types";
 import { FiCheckCircle } from "react-icons/fi";
 import {
@@ -20,7 +22,10 @@ import {
 
 export async function loader() {
   const insights = await fetchOptional<Insight[]>("/insights", []);
-  return { insights };
+  return { insights: insights.map(({ content: _content, ...article }) => ({
+    ...article,
+    coverImage: resolveInsightImage(article.coverImage),
+  })) };
 }
 
 function formatPublishedDate(iso: string) {
@@ -256,6 +261,11 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
                 </div>
 
                 {/* Right Side Visual Highlight Pill */}
+                {featuredArticle.coverImage ? (
+                  <div className="row-start-1 lg:row-auto lg:col-span-4">
+                    <InsightImage image={featuredArticle.coverImage} variant="featured" />
+                  </div>
+                ) : (
                 <div className="hidden lg:flex lg:col-span-4 flex-col justify-between p-6 rounded-2xl bg-black/60 border border-white/[0.12] shadow-xl relative overflow-hidden space-y-4">
                   {/* Ambient glow in corner */}
                   <div className="absolute -top-10 -right-10 w-28 h-28 bg-primary/15 rounded-full blur-xl pointer-events-none" />
@@ -285,6 +295,7 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
                     </div>
                   </div>
                 </div>
+                )}
               </div>
             </div>
           )}
@@ -305,6 +316,7 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
                     )}`}
                   >
                     <div className="space-y-3.5">
+                      {article.coverImage && <InsightImage image={article.coverImage} variant="card" />}
                       <div className="flex items-center justify-between text-xs font-mono text-gray-400">
                         <span className="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-gray-300">
                           {article.category}

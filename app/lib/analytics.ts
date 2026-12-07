@@ -15,6 +15,7 @@ type AnalyticsEvent =
     }
   | { name: "audit_run"; params: { strategy: "mobile" | "desktop" } }
   | { name: "book_call_click"; params: { location: string } }
+  | { name: "insight_product_click"; params: { article: string; product: string } }
   | { name: "calculator_step"; params: { step: number } };
 
 export function track<E extends AnalyticsEvent>(name: E["name"], params: E["params"]) {

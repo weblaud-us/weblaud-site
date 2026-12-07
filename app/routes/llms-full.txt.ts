@@ -57,9 +57,14 @@ SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
     content += `URL: ${baseUrl}/insights/${article.slug}\n`;
     content += `Author: ${article.author.name} (${article.author.role})\n`;
     content += `Category: ${article.category} | Read Time: ${article.readTime}\n`;
-    content += `RAG Architecture Summary: ${article.summary}\n\n`;
+    content += `Summary: ${article.summary}\n`;
+    content += `Direct answer: ${article.directAnswer}\n`;
+    if (article.keyTakeaways.length) {
+      content += `Key takeaways:\n${article.keyTakeaways.map((takeaway) => `- ${takeaway}`).join("\n")}\n`;
+    }
+    content += "\n";
     const articleBody = article.content
-      .map((section) => `${section.heading}\n${section.text}`)
+      .map((section) => `${section.heading}\n${section.text.replace(/\]\(\/(?!\/)/g, `](${baseUrl}/`)}`)
       .join("\n\n");
     content += `Content:\n${articleBody}\n\n`;
     content += `--------------------------------------------------\n\n`;

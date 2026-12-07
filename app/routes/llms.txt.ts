@@ -65,7 +65,7 @@ Ideal client: founders and operators worldwide who value senior-only squads, fix
 ${insights
   .map(
     (article) =>
-      `- [${article.title}](${baseUrl}/insights/${article.slug}): ${article.summary.slice(0, 140)}...`
+      `- [${article.title}](${baseUrl}/insights/${article.slug}): ${article.summary}`
   )
   .join("\n")}
 

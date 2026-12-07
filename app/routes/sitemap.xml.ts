@@ -4,6 +4,7 @@ import type { Career, Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
 import { allLandingPages } from "~/data/landing";
 import { PRODUCTS_PATH, PRODUCTS_UPDATED_AT, productPath, products } from "~/data/products";
+import { insightImages } from "~/lib/insights.server";
 
 function articleISODate(iso: string) {
   const d = new Date(iso);
@@ -11,9 +12,18 @@ function articleISODate(iso: string) {
   return d.toISOString().slice(0, 10);
 }
 
+function escapeXml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
+    };
+    return entities[character];
+  });
+}
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
-  const baseUrl = `${url.protocol}//${url.host}`;
+  const baseUrl = url.hostname === "www.weblaud.com" ? "https://weblaud.com" : url.origin;
 
   const [projects, insights, careers] = await Promise.all([
     fetchOptional<BackendProject[]>("/projects", []),
@@ -57,7 +67,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     path: `/insights/${article.slug}`,
     priority: "0.8",
     changefreq: "weekly",
-    lastmod: articleISODate(article.publishedAt) || defaultLastmod,
+    lastmod: articleISODate(article.updatedAt) || articleISODate(article.publishedAt) || defaultLastmod,
+    images: [...new Set(insightImages(article).map((image) => image.url))],
   }));
 
   const careerPages = careers.map((job) => ({
@@ -74,7 +85,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     changefreq: "weekly",
   }));
 
-  const pages = [
+  const pages: Array<{
+    path: string;
+    priority: string;
+    changefreq: string;
+    lastmod?: string;
+    images?: string[];
+  }> = [
     ...staticPages,
     ...landingPages,
     ...projectPages,
@@ -84,16 +101,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   ];
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   ${pages
-    .map(({ path, priority, changefreq, ...rest }) => {
-      const pageLastmod = "lastmod" in rest ? (rest as { lastmod: string }).lastmod : defaultLastmod;
+    .map((page) => {
+      const { path, priority, changefreq, lastmod = defaultLastmod, images = [] } = page;
       return `
   <url>
-    <loc>${baseUrl}${path}</loc>
-    <lastmod>${pageLastmod}</lastmod>
+    <loc>${escapeXml(`${baseUrl}${path}`)}</loc>
+    <lastmod>${lastmod}</lastmod>
     <changefreq>${changefreq}</changefreq>
-    <priority>${priority}</priority>
+    <priority>${priority}</priority>${images.map((image) => `
+    <image:image><image:loc>${escapeXml(image)}</image:loc></image:image>`).join("")}
   </url>`;
     })
     .join("")}
