@@ -1,4 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
+import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
 import type { Career, Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
@@ -7,8 +8,7 @@ import { toProject } from "~/lib/adapters/project.server";
 import { PRODUCTS_PATH, productPath, products } from "~/data/products";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const url = new URL(request.url);
-  const baseUrl = `${url.protocol}//${url.host}`;
+  const baseUrl = publicSiteOrigin(request.url);
 
   const [insights, backendProjects, careers] = await Promise.all([
     fetchOptional<Insight[]>("/insights", []),

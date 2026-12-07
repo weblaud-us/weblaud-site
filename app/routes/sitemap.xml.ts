@@ -1,4 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
+import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
 import type { Career, Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
@@ -22,8 +23,7 @@ function escapeXml(value: string) {
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const url = new URL(request.url);
-  const baseUrl = url.hostname === "www.weblaud.com" ? "https://weblaud.com" : url.origin;
+  const baseUrl = publicSiteOrigin(request.url);
 
   const [projects, insights, careers] = await Promise.all([
     fetchOptional<BackendProject[]>("/projects", []),

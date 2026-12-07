@@ -1,4 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
+import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { DASHBOARD_PATH_PREFIXES } from "~/lib/dashboard-paths";
 
 // The admin panel, client portal and emailed-link pages: private, and served
@@ -8,8 +9,7 @@ import { DASHBOARD_PATH_PREFIXES } from "~/lib/dashboard-paths";
 const DISALLOW = DASHBOARD_PATH_PREFIXES.map((p) => `Disallow: ${p}`);
 
 export const loader = ({ request }: LoaderFunctionArgs) => {
-  const url = new URL(request.url);
-  const baseUrl = `${url.protocol}//${url.host}`;
+  const baseUrl = publicSiteOrigin(request.url);
 
   const lines = [
     "User-agent: *",
