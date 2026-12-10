@@ -11,7 +11,7 @@
 type AnalyticsEvent =
   | {
       name: "generate_lead";
-      params: { form: "contact" | "estimate" | "audit"; heard_about?: string };
+      params: { form: "contact" | "estimate" | "audit" | "white_label"; heard_about?: string };
     }
   | { name: "audit_run"; params: { strategy: "mobile" | "desktop" } }
   | { name: "book_call_click"; params: { location: string } }

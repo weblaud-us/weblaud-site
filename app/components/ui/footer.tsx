@@ -14,6 +14,7 @@ import { ChevronRight } from "lucide-react";
 import { landingLinksIn } from "~/data/landing/links";
 import { PRODUCTS_PATH, PRODUCT_LINKS, productPath } from "~/data/product-links";
 import { OPEN_CONSENT_EVENT } from "~/lib/consent";
+import { WHITE_LABEL_PATH } from "~/lib/constants";
 
 interface FooterProps {
   contactInfo: ContactInfoType | null;
@@ -39,6 +40,7 @@ const footerNavGroups = [
     links: [
       ...toNavLinks(landingLinksIn("solutions")),
       { label: "For Startups", href: "/for-startups" },
+      { label: "For Agencies", href: WHITE_LABEL_PATH },
     ],
   },
   {

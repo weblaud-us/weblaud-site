@@ -1,4 +1,6 @@
 import type { Route } from "./+types/home";
+import { Link } from "react-router";
+import { ArrowRight } from "lucide-react";
 import BannerHome from "~/components/home/bannerHome";
 import OurSpeciality from "~/components/home/ourSpeciality";
 import WhyChooseUs from "~/components/home/whyChooseUs";
@@ -11,7 +13,7 @@ import RoiCalculatorWidget from "~/components/home/RoiCalculatorWidget";
 import BottleneckSelector from "~/components/home/bottleneckSelector";
 import CoreCapabilities from "~/components/home/coreCapabilities";
 import { HOME_FAQS } from "~/data/home-content";
-import { TIMELINE, COMPANY } from "~/lib/constants";
+import { TIMELINE, COMPANY, WHITE_LABEL_PATH } from "~/lib/constants";
 import { fetchOptional, resolveMediaUrl } from "~/lib/api.server";
 import { optimizeMediaUrl } from "~/lib/media";
 import { toProject, type BackendProject } from "~/lib/adapters/project.server";
@@ -140,6 +142,21 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <BannerHome />
       <TrustedPartnerships />
       <CoreCapabilities />
+      <section aria-labelledby="agency-partnership-heading" className="bg-black px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 rounded-2xl border border-primary/25 bg-card-bg p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+          <div>
+            <h2 id="agency-partnership-heading" className="font-barlow text-xl font-bold text-white sm:text-2xl">
+              White-label development for agencies
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-gray-400 sm:text-base">
+              Bring custom apps, portals, and AI automation to your clients under your agency’s brand.
+            </p>
+          </div>
+          <Link to={WHITE_LABEL_PATH} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-md font-barlow font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:self-auto">
+            Explore agency partnerships <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
       <BottleneckSelector />
       <OurSpeciality />
       <FeaturedWork projects={loaderData.featuredProjects} />

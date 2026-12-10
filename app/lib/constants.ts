@@ -6,6 +6,8 @@
  */
 export const BOOKING_URL = "https://zcal.co/i/JW03svfU";
 
+export const WHITE_LABEL_PATH = "/white-label-development";
+
 /**
  * Discovery call length — SINGLE SOURCE OF TRUTH. The site used to say both
  * "15-minute" and "30-minute"; every mention of the call's length must derive

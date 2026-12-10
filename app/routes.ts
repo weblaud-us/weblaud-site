@@ -1,4 +1,5 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
+import { WHITE_LABEL_PATH } from "./lib/constants";
 
 export default [
   index("routes/home.tsx"),
@@ -27,6 +28,7 @@ export default [
   route("best-software-agency", "routes/best-software-agency.tsx"),
   route("software-development-cost", "routes/software-development-cost.tsx"),
   route("for-startups", "routes/for-startups.tsx"),
+  route(WHITE_LABEL_PATH, "routes/white-label-development.tsx"),
   route("contact", "routes/contactUs.tsx"),
   route("privacy-policy", "routes/privacy-policy.tsx"),
   route("terms-of-service", "routes/terms-of-service.tsx"),

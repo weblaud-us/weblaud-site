@@ -6,6 +6,7 @@ import type { BackendProject } from "~/lib/adapters/project.server";
 import { allLandingPages } from "~/data/landing";
 import { PRODUCTS_PATH, PRODUCTS_UPDATED_AT, productPath, products } from "~/data/products";
 import { insightImages } from "~/lib/insights.server";
+import { WHITE_LABEL_PATH } from "~/lib/constants";
 
 function articleISODate(iso: string) {
   const d = new Date(iso);
@@ -39,6 +40,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     { path: "", priority: "1.0", changefreq: "weekly" },
     { path: "/aboutus", priority: "0.8", changefreq: "monthly" },
     { path: "/services", priority: "0.9", changefreq: "weekly" },
+    { path: WHITE_LABEL_PATH, priority: "0.8", changefreq: "monthly", lastmod: "2026-12-11" },
     { path: "/projects", priority: "0.8", changefreq: "weekly" },
     { path: PRODUCTS_PATH, priority: "0.8", changefreq: "monthly", lastmod: PRODUCTS_UPDATED_AT },
     { path: "/calculator", priority: "0.9", changefreq: "weekly" },

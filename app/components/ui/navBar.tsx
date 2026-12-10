@@ -8,6 +8,7 @@ import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-m
 import { ThemeToggle } from "~/components/ui/theme-toggle";
 import { cn } from "~/lib/utils";
 import { PRODUCTS_PATH, productNavLinks } from "~/data/product-links";
+import { WHITE_LABEL_PATH } from "~/lib/constants";
 
 type NavItem = { name: string; href: string; children?: { name: string; href: string; description: string }[] };
 
@@ -15,6 +16,7 @@ type NavItem = { name: string; href: string; children?: { name: string; href: st
 // row and the footer; the top level is for people hiring us.
 const NAV_ITEMS: NavItem[] = [
   { name: "Services", href: "/services" },
+  { name: "For Agencies", href: WHITE_LABEL_PATH },
   // /projects, not /#work: the home page's featured-work block only renders
   // when the CMS has published case studies, so the anchor can be missing.
   { name: "Our Work", href: "/projects" },
@@ -105,6 +107,10 @@ const NavBar = () => {
   // drawer only, since the page behind is covered by the scrim.
   useEffect(() => {
     if (!isMobileMenuOpen) return;
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setIsMobileMenuOpen(false);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsMobileMenuOpen(false);
@@ -126,8 +132,12 @@ const NavBar = () => {
         first.focus();
       }
     };
+    desktop.addEventListener("change", closeOnDesktop);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [isMobileMenuOpen]);
 
   return (
@@ -136,7 +146,7 @@ const NavBar = () => {
         <div
           aria-hidden="true"
           onClick={() => setIsMobileMenuOpen(false)}
-          className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 animate-[fadeIn_0.3s_ease-out]"
+          className="xl:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 animate-[fadeIn_0.3s_ease-out]"
         />
       )}
 
@@ -162,7 +172,7 @@ const NavBar = () => {
               />
             </Link>
 
-            <ul className="hidden lg:flex items-center">
+            <ul className="hidden xl:flex items-center">
               {NAV_ITEMS.map((item) => {
                 const active = isActive(location.pathname, item);
                 return (
@@ -209,7 +219,7 @@ const NavBar = () => {
                 ref={menuButtonRef}
                 type="button"
                 onClick={() => setIsMobileMenuOpen((open) => !open)}
-                className="lg:hidden inline-flex size-11 shrink-0 cursor-pointer items-center justify-center text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] hover:border-white/[0.2] rounded-xl transition-colors duration-300"
+                className="xl:hidden inline-flex size-11 shrink-0 cursor-pointer items-center justify-center text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] hover:border-white/[0.2] rounded-xl transition-colors duration-300"
                 aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={isMobileMenuOpen}
                 aria-controls={drawerId}
@@ -222,7 +232,7 @@ const NavBar = () => {
           <div
             id={drawerId}
             ref={drawerRef}
-            className={`lg:hidden fixed right-4 sm:right-6 z-50 w-[calc(100%-2rem)] max-w-sm overflow-y-auto overscroll-contain bg-[#0e0e0e] border border-light-black rounded-xl shadow-2xl shadow-blue-500/10 ease-out motion-reduce:transition-none ${
+            className={`xl:hidden fixed right-4 sm:right-6 z-50 w-[calc(100%-2rem)] max-w-sm overflow-y-auto overscroll-contain bg-[#0e0e0e] border border-light-black rounded-xl shadow-2xl shadow-blue-500/10 ease-out motion-reduce:transition-none ${
               // Visibility flips instantly on open (so focus can move in) and
               // only after the slide-out on close.
               isMobileMenuOpen
