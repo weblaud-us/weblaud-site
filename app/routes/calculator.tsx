@@ -11,8 +11,10 @@ import {
 import {
   DEFAULT_CALCULATOR_CONFIG,
   isUsableConfig,
+  presentCalculatorConfig,
 } from "~/lib/calculator-defaults";
 import type { CalculatorConfig } from "~/lib/types";
+import type { EstimateReceipt, EstimateSubmissionResponse } from "~/lib/calculator";
 import { readAttribution } from "~/lib/attribution";
 import { parseHeardAbout } from "~/lib/leads";
 
@@ -28,16 +30,17 @@ export async function loader() {
     return { config: DEFAULT_CALCULATOR_CONFIG, usingFallbackConfig: true };
   }
 
-  return { config, usingFallbackConfig: false };
+  return { config: presentCalculatorConfig(config), usingFallbackConfig: false };
 }
 
-export async function action({ request }: Route.ActionArgs) {
+export async function action({ request }: Route.ActionArgs): Promise<EstimateSubmissionResponse> {
   const formData = await request.formData();
+  const submissionId = String(formData.get("submissionId") ?? "").slice(0, 64);
 
   // Honeypot: a bot filled a field no human can see. Report success so it has
   // nothing to tune against, but store nothing.
   if (String(formData.get("website") ?? "").trim()) {
-    return { ok: true };
+    return { submissionId, ok: true };
   }
 
   const featureIds = String(formData.get("featureIds") ?? "")
@@ -51,8 +54,8 @@ export async function action({ request }: Route.ActionArgs) {
   };
 
   try {
-    await withClientContext(request, () =>
-      apiFetch("/estimates/submit", {
+    const estimate = await withClientContext(request, () =>
+      apiFetch<Partial<EstimateReceipt>>("/estimates/submit", {
         method: "POST",
         // Verified by the backend (CaptchaGuard) — see turnstile.tsx.
         headers: captchaHeader(formData),
@@ -70,12 +73,29 @@ export async function action({ request }: Route.ActionArgs) {
         },
       }),
     );
+    const receipt = estimate?.selection && estimate.result
+      ? {
+          selection: {
+            projectTypeId: estimate.selection.projectTypeId,
+            featureIds: estimate.selection.featureIds,
+            speedId: estimate.selection.speedId,
+          },
+          result: {
+            totalWeeks: estimate.result.totalWeeks,
+            costMin: estimate.result.costMin,
+            costMax: estimate.result.costMax,
+          },
+          emailStatus: estimate.emailStatus ?? "unknown",
+        } satisfies EstimateReceipt
+      : undefined;
+    return { submissionId, ok: true, receipt };
   } catch (err) {
-    if (err instanceof ApiError) return { error: err.message };
-    return { error: "We couldn't send your estimate. Please try again." };
+    return {
+      submissionId,
+      ok: false,
+      error: err instanceof ApiError ? err.message : "We couldn't send your estimate. Please try again.",
+    };
   }
-
-  return { ok: true };
 }
 
 export function headers() {
@@ -85,40 +105,25 @@ export function headers() {
 }
 
 export function meta({ }: Route.MetaArgs) {
+  const title = "Software Project Cost Estimator | Weblaud";
+  const description = "Choose what your first release should do to see a planning range for your budget and timeline. Get an estimate without entering your email.";
   return [
-    { title: "Project Cost & Sprint Timeline Calculator | Weblaud LLC" },
-    {
-      name: "description",
-      content:
-        "Estimate your software engineering project scope, sprint timeline, and investment range with Weblaud LLC's interactive cost calculator.",
-    },
-    {
-      property: "og:title",
-      content: "Interactive Project Sprint & Cost Calculator | Weblaud LLC",
-    },
-    {
-      property: "og:description",
-      content:
-        "Instantly calculate estimated delivery timelines and investment ranges for operations platforms, SaaS web apps, and AI integrations.",
-    },
+    { title },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://weblaud.com/calculator" },
     { property: "og:image", content: "https://weblaud.com/og-image.jpg" },
     { name: "twitter:card", content: "summary_large_image" },
-    {
-      name: "twitter:title",
-      content: "Software Project Sprint & Cost Calculator",
-    },
-    {
-      name: "twitter:description",
-      content: "Interactive estimation tool for custom software development projects.",
-    },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
     { name: "twitter:image", content: "https://weblaud.com/og-image.jpg" },
     {
       "script:ld+json": {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        name: "Weblaud Software Project Sprint & Cost Calculator",
+        name: title,
         url: "https://weblaud.com/calculator",
         applicationCategory: "BusinessApplication",
         operatingSystem: "All",

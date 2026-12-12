@@ -24,18 +24,18 @@ export function meta(_: Route.MetaArgs) {
 const PROOF_POINTS = [
   {
     icon: Rocket,
-    title: "Live, not a prototype",
-    body: "Not concept videos or demo apps. Each product is in market with self-serve signup, paid plans, onboarding and support.",
+    title: "Live products you can explore",
+    body: "Each product has its own signup, paid plans, onboarding and support. Explore the call and messaging workflows on the product pages.",
   },
   {
     icon: ServerCog,
     title: "We run what we build",
-    body: "Hosting, uptime, integrations, billing and support are ours to handle. That's the same responsibility we take on for client platforms.",
+    body: "Our team handles hosting, integrations, billing and support for our products. For client projects, we agree who will run the system and quote ongoing support separately.",
   },
   {
     icon: ShieldCheck,
-    title: "Production AI, with guardrails",
-    body: "Real-time voice, multi-agent workflows, human approval steps and regional data hosting, all built for real users rather than for demos.",
+    title: "AI with a clear handoff to people",
+    body: "LaudLine connects calls to booking. LaudeAI sends sensitive actions to the owner for review in Telegram.",
   },
 ];
 
@@ -105,8 +105,7 @@ export default function ProductsPage() {
               Why our own products matter to you
             </h2>
             <p className="mt-3 font-barlow text-sm leading-relaxed text-gray-400 sm:text-base">
-              Anyone can show a demo. Running software people rely on and pay for is a different job, and it's the
-              job we take on when we build for you.
+              These builds show how we connect AI to existing tools, handle exceptions, and support the systems our team runs.
             </p>
           </div>
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -127,8 +126,7 @@ export default function ProductsPage() {
                 Have a product idea like these?
               </h2>
               <p className="mt-2 font-barlow text-sm leading-relaxed text-gray-400 sm:text-base">
-                We'll scope it, build it and help you run it, with the same stack and the same team behind our own
-                products.
+                Work with the engineers behind these products. We’ll agree what the first release includes and who will run it after handover.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -137,14 +135,14 @@ export default function ProductsPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-primary-solid px-5 py-2.5 font-barlow text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-solid-hover"
               >
                 <Calendar className="h-4 w-4 text-white/90" aria-hidden="true" />
-                Discuss your product
+                Discuss your project
               </Link>
               <Link
                 to="/calculator"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 font-barlow text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.07]"
               >
                 <Calculator className="h-4 w-4 text-white/90" aria-hidden="true" />
-                Estimate the cost
+                Get a budget estimate
               </Link>
             </div>
           </div>

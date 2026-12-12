@@ -7,6 +7,7 @@ export default [
   route("services", "routes/services.tsx"),
   route("projects", "routes/projects.tsx"),
   route("projects/:slug", "routes/projects.$slug.tsx"),
+  route("clients", "routes/clients.tsx"),
   // Products Weblaud builds and runs. Data-driven from app/data/products.ts.
   route("products", "routes/products.tsx"),
   route("products/:slug", "routes/products.$slug.tsx"),
@@ -28,6 +29,10 @@ export default [
   route("best-software-agency", "routes/best-software-agency.tsx"),
   route("software-development-cost", "routes/software-development-cost.tsx"),
   route("for-startups", "routes/for-startups.tsx"),
+  // Buyer answers (one question per page, for answer engines). Data-driven
+  // from app/data/answers; see its README.md.
+  route("answers", "routes/answers.tsx"),
+  route("answers/:slug", "routes/answers.$slug.tsx"),
   route(WHITE_LABEL_PATH, "routes/white-label-development.tsx"),
   route("contact", "routes/contactUs.tsx"),
   route("privacy-policy", "routes/privacy-policy.tsx"),

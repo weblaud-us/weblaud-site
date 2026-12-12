@@ -3,7 +3,6 @@ import { getBlurAnimationClasses } from "~/lib/animations";
 import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
 import { useState } from "react";
 import { FiCalendar, FiArrowUpRight } from "react-icons/fi";
-import { DISCOVERY_CALL } from "~/lib/constants";
 
 const BookMeeting = () => {
   const [consultationRef, isConsultationVisible] = useBlurAnimation();
@@ -27,30 +26,30 @@ const BookMeeting = () => {
 
         <div className="relative z-10 space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
-              <FiCalendar className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
+              <FiCalendar className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
               <h2 className="text-white font-barlow font-bold text-xl sm:text-2xl tracking-tight">
-                Book a Consultation
+                Talk to a senior engineer
               </h2>
-              <span className="text-[11px] font-mono text-primary uppercase tracking-wider font-semibold">
-                Free {DISCOVERY_CALL.short} Strategy Call
-              </span>
+              <p className="mt-1 text-[11px] font-mono font-semibold uppercase tracking-wider text-primary">
+                Project scoping
+              </p>
             </div>
           </div>
 
-          <p className="text-gray-300 font-barlow text-xs sm:text-sm leading-relaxed">
-            Want to discuss architecture, timeline, or engineering feasibility in detail? Schedule a free {DISCOVERY_CALL.label} consultation with our lead technical architects.
+          <p className="text-gray-300 font-barlow text-sm leading-relaxed">
+            Bring the workflow you want to fix or the product you need to launch. We’ll talk through what a first release could cover.
           </p>
 
           <button
             type="button"
             onClick={handleBookMeeting}
-            className="group/btn relative w-full h-[44px] px-6 rounded-[10px] text-sm font-semibold font-barlow text-white bg-primary-solid shadow-[0_2px_12px_rgba(10,132,255,0.4)] hover:bg-primary-solid-hover hover:shadow-[0_4px_20px_rgba(10,132,255,0.5)] hover:-translate-y-[2px] transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+            className="group/btn relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-primary-solid px-6 font-barlow text-sm font-semibold text-white shadow-[0_2px_12px_rgba(10,132,255,0.4)] transition-all duration-300 hover:bg-primary-solid-hover hover:shadow-[0_4px_20px_rgba(10,132,255,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:-translate-y-0.5"
           >
-            <span>Book a Meeting</span>
-            <FiArrowUpRight className="w-4 h-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+            <span>Book a call</span>
+            <FiArrowUpRight className="w-4 h-4 transition-transform motion-safe:group-hover/btn:translate-x-0.5 motion-safe:group-hover/btn:-translate-y-0.5" aria-hidden="true" />
           </button>
         </div>
       </div>

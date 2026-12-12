@@ -19,6 +19,7 @@ import SectionBadge from "~/components/ui/section-badge";
 import Discuss from "~/components/aboutUs/discuss";
 import { IntentFaqItem } from "~/components/landing/IntentLandingPage";
 import ProductBrandPanel from "~/components/products/ProductBrandPanel";
+import { relatedServiceFor } from "~/data/product-links";
 import {
   PRODUCTS_PATH,
   formatMoneyList,
@@ -32,8 +33,7 @@ import { buildProductMeta } from "~/lib/product-schema";
 import { useBlurAnimation } from "~/hooks/useBlurAnimation";
 import { getBlurAnimationClasses } from "~/lib/animations";
 import { cn } from "~/lib/utils";
-import { fetchOptional } from "~/lib/api.server";
-import type { Insight } from "~/lib/types";
+import { loadProductArticles } from "~/lib/agent-view/docs.server";
 
 export function headers() {
   return {
@@ -46,11 +46,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (!product) {
     throw new Response("Not Found", { status: 404 });
   }
-  const insights = await fetchOptional<Insight[]>("/insights", []);
-  return {
-    product,
-    articles: insights.filter((article) => article.relatedProduct === product.slug).map(({ slug, title, summary }) => ({ slug, title, summary })),
-  };
+  return { product, articles: await loadProductArticles(product) };
 }
 
 export function meta({ data }: Route.MetaArgs) {
@@ -87,12 +83,13 @@ function SectionHeading({
   );
 }
 
-export default function ProductDetailPage({ loaderData }: Route.ComponentProps) {
+export default function ProductDetailPage({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
   const { product, articles } = loaderData;
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const otherProducts = products.filter((p) => p.slug !== product.slug);
   const updated = formatProductDate(product.updatedAt);
   const productHost = new URL(product.productUrl).host;
+  const relatedService = relatedServiceFor(product.slug);
 
   // Keyed on the slug so sections re-animate when moving between products.
   const [heroRef, isHeroVisible] = useBlurAnimation<HTMLDivElement>(0.1, false, product.slug);
@@ -366,9 +363,10 @@ export default function ProductDetailPage({ loaderData }: Route.ComponentProps) 
                 <Calendar className="h-4 w-4 text-white/90" aria-hidden="true" />
                 Discuss your project
               </Link>
-              <Link to="/solutions/ai-integration" className={SECONDARY_BUTTON}>
+              <Link to="/white-label-development" className={SECONDARY_BUTTON}>Scope a similar build for a client</Link>
+              <Link to={relatedService.to} className={SECONDARY_BUTTON}>
                 <Cpu className="h-4 w-4 text-white/90" aria-hidden="true" />
-                AI integration services
+                {relatedService.label}
               </Link>
             </div>
           </div>

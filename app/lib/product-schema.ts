@@ -1,4 +1,5 @@
 import { COMPANY } from "./constants";
+import { ORGANIZATION_ID, breadcrumbList, faqPage, markdownAlternate, socialMeta } from "./schema-helpers";
 import {
   CURRENCY_REGION,
   PRODUCTS_INDEX_FAQS,
@@ -17,7 +18,7 @@ import {
  * through those @id links, so "LaudLine" is unambiguously Weblaud's product.
  */
 
-export const ORGANIZATION_ID = `${COMPANY.url}/#organization`;
+export { ORGANIZATION_ID };
 const ORG_REF = { "@id": ORGANIZATION_ID };
 
 export const productOgImage = (slug: string) => `${COMPANY.url}/og/products/${slug}.png`;
@@ -26,56 +27,6 @@ const INDEX_OG_IMAGE = productOgImage("index");
 const INDEX_TITLE = "Our Products: AI SaaS Built and Run by Weblaud LLC";
 const INDEX_DESCRIPTION =
   "AI products Weblaud LLC builds and operates itself: LaudLine, a voice AI receptionist for dental practices, and LaudeAI, AI employees that work in Bangla.";
-
-type SocialMetaInput = { title: string; description: string; url: string; image: string; imageAlt: string };
-
-function socialMeta({ title, description, url, image, imageAlt }: SocialMetaInput) {
-  return [
-    { title },
-    { name: "description", content: description },
-    { property: "og:title", content: title },
-    { property: "og:description", content: description },
-    { property: "og:type", content: "website" },
-    { property: "og:url", content: url },
-    { property: "og:site_name", content: COMPANY.name },
-    { property: "og:image", content: image },
-    { property: "og:image:width", content: "1200" },
-    { property: "og:image:height", content: "630" },
-    { property: "og:image:alt", content: imageAlt },
-    { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:site", content: COMPANY.twitterHandle },
-    { name: "twitter:title", content: title },
-    { name: "twitter:description", content: description },
-    { name: "twitter:image", content: image },
-    { name: "twitter:image:alt", content: imageAlt },
-    { tagName: "link", rel: "canonical", href: url },
-  ];
-}
-
-function breadcrumbList(id: string, items: { name: string; url: string }[]) {
-  return {
-    "@type": "BreadcrumbList",
-    "@id": id,
-    itemListElement: items.map((item, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: item.name,
-      item: item.url,
-    })),
-  };
-}
-
-function faqPage(id: string, faqs: { question: string; answer: string }[]) {
-  return {
-    "@type": "FAQPage",
-    "@id": id,
-    mainEntity: faqs.map((faq) => ({
-      "@type": "Question",
-      name: faq.question,
-      acceptedAnswer: { "@type": "Answer", text: faq.answer },
-    })),
-  };
-}
 
 const pageUrlFor = (product: Product) => `${COMPANY.url}${productPath(product.slug)}`;
 export const softwareIdFor = (product: Product) => `${pageUrlFor(product)}#software`;
@@ -206,6 +157,7 @@ export function buildProductMeta(product: Product) {
       image: productOgImage(product.slug),
       imageAlt: `${product.name}: ${product.tagline}. Built and run by Weblaud.`,
     }),
+    markdownAlternate(url),
     {
       "script:ld+json": {
         "@context": "https://schema.org",

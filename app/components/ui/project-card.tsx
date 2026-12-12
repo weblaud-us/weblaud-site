@@ -3,6 +3,7 @@ import { BsCheckCircle } from "react-icons/bs";
 
 export interface ProjectCardProps {
   title: string;
+  publicationLabel?: string;
   description: string;
   features: string[];
   image: string;
@@ -15,6 +16,7 @@ export interface ProjectCardProps {
 
 export const ProjectCard: React.FC<ProjectCardProps> = ({
   title,
+  publicationLabel,
   description,
   features,
   image,
@@ -63,7 +65,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
               height={192}
               loading="lazy"
               decoding="async"
-              className="w-full h-48 object-cover group-hover:scale-105 group-hover:brightness-105 transition-transform duration-700 rounded-2xl transform-gpu"
+              className="w-full h-48 object-cover motion-safe:group-hover:scale-105 group-hover:brightness-105 transition-transform duration-700 rounded-2xl transform-gpu"
             />
             <div className="absolute inset-0 bg-linear-to-t from-card-bg/40 to-transparent group-hover:from-card-bg/10 transition-colors duration-500 rounded-2xl"></div>
 
@@ -76,6 +78,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         </div>
 
         <div className="flex flex-col flex-1 p-5 sm:p-6 relative">
+          {publicationLabel && <p className="mb-3 w-fit rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-primary">{publicationLabel}</p>}
           <h3 className="mb-4 text-white font-barlow font-bold text-xl leading-snug text-balance">
             <Link
               to={href}
@@ -87,7 +90,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                     {word.split("").map((char, charIndex) => (
                       <span
                         key={charIndex}
-                        className="inline-block transition-[color,transform] duration-300 ease-out transform-gpu group-hover:text-primary group-hover:-translate-y-1 group-hover:scale-110"
+                        className="inline-block transition-[color,transform] duration-300 ease-out transform-gpu group-hover:text-primary motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-110"
                         style={{
                           transitionDelay: `${(wordOffsets[wordIndex] + charIndex) * 25
                             }ms`,
@@ -103,7 +106,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             </Link>
           </h3>
 
-          <p className="text-white/70 group-hover:text-white/90 font-barlow text-sm leading-relaxed mb-4 transition-colors duration-300 group-hover:tracking-wide">
+          <p className="text-white/70 group-hover:text-white/90 font-barlow text-sm leading-relaxed mb-4 transition-colors duration-300">
             {description}
           </p>
 
@@ -111,18 +114,18 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             {features.map((feature, index) => (
               <li
                 key={index}
-                className="flex items-start gap-2.5 text-white/70 group-hover:text-white/95 font-barlow text-sm transition-transform duration-300 group-hover:translate-x-3 relative"
+                className="flex items-start gap-2.5 text-white/70 group-hover:text-white/95 font-barlow text-sm transition-transform duration-300 motion-safe:group-hover:translate-x-1 relative"
                 style={{
                   transitionDelay: `${index * 80}ms`,
                 }}
               >
                 <BsCheckCircle
-                  className="relative w-4 h-4 text-primary shrink-0 mt-0.5 group-hover:scale-130 group-hover:rotate-360 transition-transform duration-500 "
+                  className="relative w-4 h-4 text-primary shrink-0 mt-0.5 transition-transform duration-500 motion-safe:group-hover:scale-110"
                   style={{
                     transitionDelay: `${index * 80}ms`,
                   }}
                 />
-                <span className="relative group-hover:font-semibold transition-colors duration-300 group-hover:text-white">
+                <span className="relative transition-colors duration-300 group-hover:text-white">
                   {feature}
                 </span>
               </li>

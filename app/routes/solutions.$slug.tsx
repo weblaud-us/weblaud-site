@@ -2,6 +2,7 @@ import type { Route } from "./+types/solutions.$slug";
 import IntentLandingPage from "~/components/landing/IntentLandingPage";
 import { buildLandingMeta } from "~/lib/landing-schema";
 import { getSolutionPage } from "~/data/landing";
+import { answerCardsForServicePath, serviceRangeForPath } from "~/data/answers";
 
 export function headers() {
   return {
@@ -14,14 +15,18 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (!config) {
     throw new Response("Not Found", { status: 404 });
   }
-  return { config };
+  return {
+    config,
+    buyerQuestions: answerCardsForServicePath(config.path),
+    serviceRange: serviceRangeForPath(config.path),
+  };
 }
 
 export function meta({ data }: Route.MetaArgs) {
   if (!data?.config) return [{ title: "Not Found" }];
-  return buildLandingMeta(data.config);
+  return buildLandingMeta(data.config, { serviceRange: data.serviceRange });
 }
 
-export default function SolutionSlugPage({ loaderData }: Route.ComponentProps) {
-  return <IntentLandingPage config={loaderData.config} />;
+export default function SolutionSlugPage({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
+  return <IntentLandingPage config={loaderData.config} buyerQuestions={loaderData.buyerQuestions} />;
 }

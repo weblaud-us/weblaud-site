@@ -18,25 +18,13 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import SectionBadge from "~/components/ui/section-badge";
-import { useBlurAnimation } from "~/hooks/useBlurAnimation";
-import { useScrollSteps } from "~/hooks/useScrollSteps";
-import { getBlurAnimationClasses } from "~/lib/animations";
 import { BOTTLENECKS } from "~/data/home-content";
-import { AUTOMATION, TIMELINE } from "~/lib/constants";
 import { RoiCta } from "./roiCta";
-
-/** Figures that are published claims elsewhere on the site are read, not retyped. */
-const VALUE_SOURCES = {
-  automationShare: AUTOMATION.percentLabel,
-  deliveryRange: TIMELINE.rangeShort,
-} as const;
+import SectionBadge from "~/components/ui/section-badge";
+import { useScrollSteps } from "~/hooks/useScrollSteps";
+import { useSafeReducedMotion } from "./heroMotion";
 
 type Option = (typeof BOTTLENECKS.options)[number];
-
-function metricValue(option: Option) {
-  return "valueFrom" in option.metric ? VALUE_SOURCES[option.metric.valueFrom] : option.metric.value;
-}
 
 /** The pill's icon, then one icon per workflow step (input, engine, outcome). */
 const ICONS: Record<Option["id"], { pill: LucideIcon; path: readonly [LucideIcon, LucideIcon, LucideIcon] }> = {
@@ -47,15 +35,20 @@ const ICONS: Record<Option["id"], { pill: LucideIcon; path: readonly [LucideIcon
 };
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const OUTCOMES: Record<Option["id"], string> = {
+  voice: "After-hours coverage",
+  docs: "Less retyping",
+  portal: "Visible approval status",
+  product: "A first usable release",
+};
 
 /** Pick an operational bottleneck on the left; the outcome card on the right
  *  shows the automated path that replaces it. Shares its card shell with
  *  RoiCalculatorWidget. */
 const BottleneckSelector = () => {
   const options = BOTTLENECKS.options;
-  // On desktop the section pins and scrolling walks through each option.
   const { trackRef, index: activeIndex, goTo } = useScrollSteps<HTMLElement>(options.length);
-  const [cardRef, isCardVisible] = useBlurAnimation<HTMLDivElement>();
+  const reduce = useSafeReducedMotion();
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const active = options[activeIndex];
@@ -83,34 +76,24 @@ const BottleneckSelector = () => {
   };
 
   return (
-    // Pinned: a 100svh + 4 × 40svh track (see useScrollSteps) with a sticky panel.
     <section
       ref={trackRef}
       id="bottlenecks"
       aria-labelledby="bottlenecks-title"
-      className="scroll-mt-24 bg-black px-4 md:px-6 py-16 sm:py-20 md:py-24 pin:h-[260svh] pin:py-0"
+      className="scroll-mt-24 bg-black px-4 py-12 sm:py-16 md:px-6 pin:h-[260svh] pin:py-0"
     >
       <div className="pin:sticky pin:top-0 pin:flex pin:h-svh pin:flex-col pin:justify-center pin:pt-20 pin:pb-6 pin-compact:pb-3">
-        <div
-          ref={cardRef}
-          className={`mx-auto w-full max-w-7xl rounded-3xl border border-white/10 bg-[var(--bg-surface,#12151A)] p-8 sm:p-12 pin-compact:p-7 ${getBlurAnimationClasses(isCardVisible)}`}
-        >
+        <div className="mx-auto w-full max-w-7xl rounded-3xl border border-white/10 bg-[var(--bg-surface,#12151A)] p-6 sm:p-10 lg:p-12 pin-compact:p-6">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-14">
             <div>
-              <SectionBadge
-                icon={<Workflow className="w-3.5 h-3.5" />}
-                text={BOTTLENECKS.badge}
-                badgeLabel={BOTTLENECKS.badgeLabel}
-                color="#0a84ff"
-                className="mb-4"
-              />
+              <SectionBadge icon={<Workflow className="size-3.5" />} text="Workflow scenarios" color="#0a84ff" className="mb-4" />
               <h2
                 id="bottlenecks-title"
                 className="text-white font-barlow text-2xl md:text-4xl pin-compact:text-3xl font-bold tracking-tight text-balance"
               >
                 {BOTTLENECKS.heading}
               </h2>
-              <p className="mt-4 mb-8 pin-compact:mt-3 pin-compact:mb-5 max-w-2xl text-gray-400 text-sm md:text-base leading-relaxed">
+              <p className="mt-3 mb-6 max-w-2xl text-gray-400 text-sm md:text-base leading-relaxed">
                 {BOTTLENECKS.subheading}
               </p>
 
@@ -139,13 +122,13 @@ const BottleneckSelector = () => {
                       aria-controls={`${baseId}-panel`}
                       tabIndex={isActive ? 0 : -1}
                       onClick={() => selectTab(index)}
-                      className={`relative flex min-h-13 pin-compact:min-h-11 w-full cursor-pointer items-center gap-3 rounded-full border px-5 py-2 text-left font-barlow text-sm sm:text-base font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                      className={`relative flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-full border px-5 py-2 text-left font-barlow text-sm sm:text-base font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         isActive ? "border-transparent" : "border-white/10 hover:border-primary/50"
                       }`}
                     >
                       {isActive && (
                         <motion.span
-                          layoutId="bottleneckActive"
+                          layoutId={reduce ? undefined : `${baseId}-bottleneck-active`}
                           aria-hidden="true"
                           className="absolute inset-0 rounded-full border border-[#0066FF]/60 bg-[#0066FF]/15 shadow-[0_0_20px_rgba(0,102,255,0.15)]"
                           transition={{ type: "spring", stiffness: 420, damping: 34 }}
@@ -168,14 +151,14 @@ const BottleneckSelector = () => {
               id={`${baseId}-panel`}
               role="tabpanel"
               aria-labelledby={`${baseId}-tab-${active.id}`}
-              className="overflow-hidden rounded-2xl border border-[#0066FF]/30 bg-gradient-to-br from-[#0066FF]/15 to-transparent p-6 sm:p-8"
+              className="overflow-hidden rounded-2xl border border-[#0066FF]/30 bg-gradient-to-br from-[#0066FF]/15 to-transparent p-6 sm:p-8 pin-compact:p-6"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={active.id}
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: EASE_OUT } }}
-                  exit={{ opacity: 0, y: -10, transition: { duration: 0.16, ease: EASE_OUT } }}
+                  initial={reduce ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: reduce ? 0 : 0.28, ease: EASE_OUT } }}
+                  exit={{ opacity: 0, y: reduce ? 0 : -10, transition: { duration: reduce ? 0 : 0.16, ease: EASE_OUT } }}
                 >
                   <p className="font-mono text-xs tracking-[0.08em] text-gray-400">HOW IT FLOWS</p>
 
@@ -208,18 +191,15 @@ const BottleneckSelector = () => {
                     })}
                   </ol>
 
-                  <div className="mt-8 border-t border-white/10 pt-6 pin-compact:mt-5 pin-compact:pt-4">
-                    <p className="font-barlow text-4xl font-bold tracking-tight text-primary sm:text-5xl pin-compact:text-4xl">
-                      {metricValue(active)}
-                    </p>
-                    <p className="mt-1 font-barlow text-sm font-semibold text-white">{active.metric.label}</p>
-                    <p className="mt-4 text-sm leading-relaxed text-gray-400 sm:text-base">{active.summary}</p>
+                  <div className="mt-6 border-t border-white/10 pt-5 pin-compact:mt-5 pin-compact:pt-4">
+                    <p className="font-barlow text-3xl font-bold tracking-tight text-primary sm:text-4xl">{OUTCOMES[active.id]}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-gray-400 sm:text-base">{active.summary}</p>
                   </div>
                 </motion.div>
               </AnimatePresence>
 
-              <RoiCta to="/calculator" className="mt-8 pin-compact:mt-5 w-full sm:w-auto">
-                {BOTTLENECKS.cta}
+              <RoiCta to={active.link.to} className="mt-6 w-full sm:w-auto pin-compact:mt-5">
+                {active.link.label}
               </RoiCta>
             </div>
           </div>

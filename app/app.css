@@ -3,12 +3,10 @@
 @import "./styles/theme.css";
 
 @custom-variant dark (&:is(.dark *));
-/* Scroll-pinned homepage sections. Keep in sync with PIN_QUERY in
-   hooks/useScrollSteps.ts. 560px tall covers laptops once the taskbar and
-   browser chrome are taken off (a 1366x768 screen leaves about 620px).
-   pin-compact tightens the pinned panels for those shorter viewports. */
-@custom-variant pin (@media (min-width: 64rem) and (min-height: 560px));
-@custom-variant pin-compact (@media (min-width: 64rem) and (min-height: 560px) and (max-height: 860px));
+/* Keep the Workflow Scenarios breakpoints in sync with useScrollSteps. */
+@custom-variant pin (@media (min-width: 64rem) and (min-height: 560px) and (prefers-reduced-motion: no-preference));
+@custom-variant pin-compact (@media (min-width: 64rem) and (min-height: 560px) and (max-height: 860px) and (prefers-reduced-motion: no-preference));
+
 
 @theme {
   /* Archivo for body copy ("Archivo Variable" is the family
@@ -433,6 +431,51 @@ html.lenis body {
 .wl-core-card {
   background: var(--core-card-bg);
   border: 1px solid var(--core-card-border);
+}
+
+/* Native calculator sliders with a track that follows the site theme. */
+.wl-roi-range {
+  appearance: none;
+  background: transparent;
+  --wl-range-rail: color-mix(in srgb, var(--color-white) 16%, transparent);
+  --wl-range-track: linear-gradient(90deg, var(--color-primary) var(--wl-range-progress), var(--wl-range-rail) var(--wl-range-progress));
+}
+
+.wl-roi-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--wl-range-track);
+}
+
+.wl-roi-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--wl-range-track);
+}
+
+.wl-roi-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.wl-roi-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+html[data-theme="dark"] .wl-roi-cost { color-scheme: dark; }
+
+@media (forced-colors: active) {
+  .wl-roi-range { appearance: auto; }
 }
 
 /* "Why Choose Us" Mobile Responsive Styles - Design 4 */

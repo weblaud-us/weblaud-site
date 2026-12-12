@@ -33,3 +33,13 @@ export const allLandingPages: LandingPageConfig[] = [
   softwareDevelopmentCostPage,
   forStartupsPage,
 ];
+
+/** The directory on /best-software-agency, the hub that links the whole catalog. */
+export const AGENCY_DIRECTORY = {
+  heading: "Find the Right Fit for Your Project",
+  links: [
+    ...solutionPages.map((p) => ({ to: p.path, label: p.h1 })),
+    ...vsPages.map((p) => ({ to: p.path, label: p.h1 })),
+    { to: softwareDevelopmentCostPage.path, label: softwareDevelopmentCostPage.h1 },
+  ],
+};

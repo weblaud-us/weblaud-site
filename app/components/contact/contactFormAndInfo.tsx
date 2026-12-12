@@ -9,15 +9,12 @@ import {
   FiCalendar,
 } from "react-icons/fi";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 import { useFetcher, useRouteLoaderData } from "react-router";
 import { ContactInfo } from "../ui/contact-info";
 import { BookMeeting } from "../ui/book-meeting";
 import { CountryCodeSelect } from "../ui/country-code-select";
 import { Turnstile, TurnstileStatus, useTurnstile } from "../ui/turnstile";
-import { useBlurAnimation } from "~/hooks/useBlurAnimation";
-import { getBlurAnimationClasses } from "~/lib/animations";
 import type { loader as rootLoader } from "~/root";
 import {
   BUDGET_OPTIONS,
@@ -26,7 +23,7 @@ import {
   TIMELINE_OPTIONS,
 } from "~/lib/leads";
 import { track } from "~/lib/analytics";
-import { RESPONSE_TIME } from "~/lib/constants";
+import { COMPANY } from "~/lib/constants";
 import { LazyBookingModal as BookingModal } from "../ui/lazy-booking-modal";
 
 type FormData = {
@@ -47,7 +44,6 @@ type FormData = {
 
 const ContactFormAndInfo = () => {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
-  const [formRef, isFormVisible] = useBlurAnimation();
 
   const fetcher = useFetcher<{ ok?: boolean; error?: string }>();
   const isSending = fetcher.state !== "idle";
@@ -88,8 +84,6 @@ const ContactFormAndInfo = () => {
         heard_about: submittedHeardAbout.current || undefined,
       });
       reset();
-    } else if (fetcher.data.error) {
-      toast.error(fetcher.data.error);
     }
   }, [fetcher.state, fetcher.data, reset]);
 
@@ -119,7 +113,7 @@ const ContactFormAndInfo = () => {
   };
 
   return (
-    <div className="bg-black px-4 sm:px-6 lg:px-8 xl:px-12 py-10 sm:py-16 md:py-20 relative overflow-hidden">
+    <section id="project-details" tabIndex={-1} aria-labelledby="project-details-title" className="relative scroll-mt-24 overflow-hidden bg-black px-4 pb-12 pt-4 sm:px-6 sm:pb-16 sm:pt-6 lg:px-8 lg:pb-20 xl:px-12">
       {/* Background ambient lighting */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-[140px] pointer-events-none" />
@@ -127,27 +121,22 @@ const ContactFormAndInfo = () => {
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Left Form Card (7 cols) */}
-          <div
-            ref={formRef}
-            className={`lg:col-span-7 bg-[#0c0c0c] border border-white/[0.08] rounded-2xl sm:rounded-3xl p-6 sm:p-8 md:p-10 hover:border-primary/30 transition-all duration-500 shadow-2xl relative ${getBlurAnimationClasses(
-              isFormVisible
-            )}`}
-          >
+          <div className="relative rounded-2xl border border-white/[0.08] bg-card-bg p-6 shadow-2xl transition-colors hover:border-primary/30 sm:rounded-3xl sm:p-8 md:p-10 lg:col-span-7">
             {/* Ambient accent top light */}
             <div className="absolute inset-0 overflow-hidden rounded-2xl sm:rounded-3xl pointer-events-none">
               <div className="absolute -top-16 -right-16 w-40 h-40 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
             </div>
 
-            <div className="flex items-center gap-3.5 mb-6 sm:mb-8">
+            <div className="mb-6 flex items-start gap-3.5 border-b border-white/[0.08] pb-5 sm:mb-7 sm:items-center sm:pb-6">
               <div className="w-11 h-11 bg-primary/15 border border-primary/30 rounded-xl flex items-center justify-center text-primary shrink-0 shadow-lg">
-                <FiSend className="w-5 h-5" />
+                <FiSend className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-white font-barlow font-bold text-2xl sm:text-3xl tracking-tight">
-                  Send Us a Message
+                <h2 id="project-details-title" className="text-white font-barlow font-bold text-2xl sm:text-3xl tracking-tight">
+                  Tell us about your project
                 </h2>
-                <p className="text-gray-400 font-barlow text-xs sm:text-sm mt-0.5">
-                  Tell us about your project or inquiry. We typically reply {RESPONSE_TIME.reply}.
+                <p className="mt-1.5 max-w-prose font-barlow text-sm leading-relaxed text-gray-400">
+                  What’s taking too much time, or what do you need to launch? Tell us what happens today and what you want to change. A few sentences are enough.
                 </p>
               </div>
             </div>
@@ -159,12 +148,10 @@ const ContactFormAndInfo = () => {
               >
                 <p className="flex items-center gap-2 text-white font-barlow font-semibold text-lg">
                   <FiCheckCircle className="w-5 h-5 text-emerald-400 shrink-0" aria-hidden="true" />
-                  Message sent — thank you!
+                  We received your project details.
                 </p>
                 <p className="text-sm text-gray-300 font-barlow leading-relaxed">
-                  A confirmation is on its way to your inbox, and we'll reply{" "}
-                  {RESPONSE_TIME.reply}. Want to skip the back-and-forth? Pick a time
-                  and talk to an engineer directly.
+                  We’ll review them and reply by email with the next step.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
@@ -173,7 +160,7 @@ const ContactFormAndInfo = () => {
                     className="inline-flex items-center justify-center gap-2 h-[44px] px-5 rounded-[10px] text-sm font-semibold font-barlow text-white bg-primary-solid hover:bg-primary-solid-hover transition-colors cursor-pointer"
                   >
                     <FiCalendar className="w-4 h-4" aria-hidden="true" />
-                    Book a call now
+                    Book a call
                   </button>
                   <button
                     type="button"
@@ -187,6 +174,7 @@ const ContactFormAndInfo = () => {
             ) : (
             <form
               onSubmit={handleSubmit(onSubmit)}
+              noValidate
               className="space-y-4 sm:space-y-5"
             >
               {/* Honeypot: off-screen rather than display:none so bots still fill it. */}
@@ -204,7 +192,7 @@ const ContactFormAndInfo = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 md:gap-4">
                 <div className="space-y-1.5">
                   <label htmlFor="contact-first-name" className="text-xs font-mono uppercase tracking-wider text-gray-400 font-medium">
-                    First Name <span className="text-primary">*</span>
+                    First name <span className="text-primary" aria-hidden="true">*</span>
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none z-10 text-gray-400">
@@ -214,9 +202,11 @@ const ContactFormAndInfo = () => {
                       id="contact-first-name"
                       type="text"
                       autoComplete="given-name"
-                      placeholder="John"
+                      aria-required="true"
+                      aria-invalid={!!errors.firstName}
+                      aria-describedby={errors.firstName ? "contact-first-name-error" : undefined}
                       {...register("firstName", {
-                        required: "First name is required",
+                        required: "Enter your first name.",
                         maxLength: { value: 100, message: "First name is too long" },
                         pattern: {
                           value: PERSON_NAME_PATTERN,
@@ -231,7 +221,7 @@ const ContactFormAndInfo = () => {
                   {errors.firstName && (
                     <div className="flex items-center gap-1.5 mt-1">
                       <FiAlertCircle className="w-3 h-3 text-red-400 shrink-0" />
-                      <p className="text-red-400 text-xs font-barlow">
+                        <p id="contact-first-name-error" className="text-red-400 text-xs font-barlow">
                         {errors.firstName.message}
                       </p>
                     </div>
@@ -240,7 +230,7 @@ const ContactFormAndInfo = () => {
 
                 <div className="space-y-1.5">
                   <label htmlFor="contact-last-name" className="text-xs font-mono uppercase tracking-wider text-gray-400 font-medium">
-                    Last Name <span className="text-primary">*</span>
+                    Last name <span className="text-primary" aria-hidden="true">*</span>
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none z-10 text-gray-400">
@@ -250,9 +240,11 @@ const ContactFormAndInfo = () => {
                       id="contact-last-name"
                       type="text"
                       autoComplete="family-name"
-                      placeholder="Doe"
+                      aria-required="true"
+                      aria-invalid={!!errors.lastName}
+                      aria-describedby={errors.lastName ? "contact-last-name-error" : undefined}
                       {...register("lastName", {
-                        required: "Last name is required",
+                        required: "Enter your last name.",
                         maxLength: { value: 100, message: "Last name is too long" },
                         pattern: {
                           value: PERSON_NAME_PATTERN,
@@ -267,7 +259,7 @@ const ContactFormAndInfo = () => {
                   {errors.lastName && (
                     <div className="flex items-center gap-1.5 mt-1">
                       <FiAlertCircle className="w-3 h-3 text-red-400 shrink-0" />
-                      <p className="text-red-400 text-xs font-barlow">
+                        <p id="contact-last-name-error" className="text-red-400 text-xs font-barlow">
                         {errors.lastName.message}
                       </p>
                     </div>
@@ -278,7 +270,7 @@ const ContactFormAndInfo = () => {
               {/* Email */}
               <div className="space-y-1.5">
                 <label htmlFor="contact-email" className="text-xs font-mono uppercase tracking-wider text-gray-400 font-medium">
-                  Work Email <span className="text-primary">*</span>
+                  Work email <span className="text-primary" aria-hidden="true">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none z-10 text-gray-400">
@@ -288,12 +280,14 @@ const ContactFormAndInfo = () => {
                     id="contact-email"
                     type="email"
                     autoComplete="email"
-                    placeholder="john@company.com"
+                    aria-required="true"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "contact-email-error" : undefined}
                     {...register("email", {
-                      required: "Email is required",
+                      required: "Enter a valid email address.",
                       pattern: {
                         value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                        message: "Invalid email address",
+                        message: "Enter a valid email address.",
                       },
                     })}
                     className={`w-full bg-black/60 border ${
@@ -304,7 +298,7 @@ const ContactFormAndInfo = () => {
                 {errors.email && (
                   <div className="flex items-center gap-1.5 mt-1">
                     <FiAlertCircle className="w-3 h-3 text-red-400 shrink-0" />
-                    <p className="text-red-400 text-xs font-barlow">
+                      <p id="contact-email-error" className="text-red-400 text-xs font-barlow">
                       {errors.email.message}
                     </p>
                   </div>
@@ -314,7 +308,8 @@ const ContactFormAndInfo = () => {
               {/* Phone with Country Code */}
               <div className="space-y-1.5">
                 <label htmlFor="contact-phone" className="text-xs font-mono uppercase tracking-wider text-gray-400 font-medium">
-                  Phone Number
+                  Phone number{" "}
+                  <span className="normal-case tracking-normal text-gray-400">(optional)</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-2.5">
                   <CountryCodeSelect
@@ -327,7 +322,8 @@ const ContactFormAndInfo = () => {
                       id="contact-phone"
                       type="tel"
                       autoComplete="tel-national"
-                      placeholder="123 456 7890"
+                      aria-invalid={!!errors.phoneNumber}
+                      aria-describedby={errors.phoneNumber ? "contact-phone-error" : undefined}
                       {...register("phoneNumber", {
                         pattern: {
                           value: /^[0-9\s\-()]{7,20}$/,
@@ -343,7 +339,7 @@ const ContactFormAndInfo = () => {
                 {errors.phoneNumber && (
                   <div className="flex items-center gap-1.5 mt-1">
                     <FiAlertCircle className="w-3 h-3 text-red-400 shrink-0" />
-                    <p className="text-red-400 text-xs font-barlow">
+                    <p id="contact-phone-error" className="text-red-400 text-xs font-barlow">
                       {errors.phoneNumber.message}
                     </p>
                   </div>
@@ -353,20 +349,25 @@ const ContactFormAndInfo = () => {
               {/* Message */}
               <div className="space-y-1.5">
                 <label htmlFor="contact-message" className="text-xs font-mono uppercase tracking-wider text-gray-400 font-medium">
-                  Your Message <span className="text-primary">*</span>
+                  What would you like to fix or build? <span className="text-primary" aria-hidden="true">*</span>
                 </label>
+                <p id="contact-message-example" className="mb-2 rounded-lg border-l-2 border-primary/30 bg-primary/[0.05] px-3 py-2 font-barlow text-xs leading-relaxed text-gray-400 sm:text-sm">
+                  For example, “We spend several hours a week copying order details from email into our CRM. We’d like staff to review exceptions in one place.”
+                </p>
                 <div className="relative">
                   <div className="absolute top-3.5 left-3.5 flex items-center pointer-events-none z-10 text-gray-400">
                     <FiMessageSquare className="w-4 h-4" />
                   </div>
                   <textarea
                     id="contact-message"
-                    placeholder="Tell us about your project scope, requirements, or timeline..."
+                    aria-required="true"
+                    aria-invalid={!!errors.message}
+                    aria-describedby={errors.message ? "contact-message-example contact-message-error" : "contact-message-example"}
                     {...register("message", {
-                      required: "Message is required",
+                      required: "Add at least 10 characters about your project.",
                       minLength: {
                         value: 10,
-                        message: "Message must be at least 10 characters",
+                        message: "Add at least 10 characters about your project.",
                       },
                       // Matches CreateContactDto's cap — project briefs run long.
                       maxLength: {
@@ -377,13 +378,13 @@ const ContactFormAndInfo = () => {
                     rows={4}
                     className={`w-full bg-black/60 border ${
                       errors.message ? "border-red-500/80 focus:border-red-500" : "border-white/[0.08] focus:border-primary/60"
-                    } focus:bg-black/90 rounded-xl pl-10 pr-4 py-3 text-white font-barlow text-sm placeholder:text-gray-600 outline-none transition-all duration-200 resize-none`}
+                    } focus:bg-black/90 rounded-xl pl-10 pr-4 py-3 text-white font-barlow text-sm placeholder:text-gray-600 outline-none transition-all duration-200 resize-y`}
                   />
                 </div>
                 {errors.message && (
                   <div className="flex items-center gap-1.5 mt-1">
                     <FiAlertCircle className="w-3 h-3 text-red-400 shrink-0" />
-                    <p className="text-red-400 text-xs font-barlow">
+                    <p id="contact-message-error" className="text-red-400 text-xs font-barlow">
                       {errors.message.message}
                     </p>
                   </div>
@@ -397,7 +398,7 @@ const ContactFormAndInfo = () => {
                     htmlFor="contact-budget"
                     className="text-xs font-mono uppercase tracking-wider text-gray-400 font-medium"
                   >
-                    Budget{" "}
+                    Budget range{" "}
                     <span className="normal-case tracking-normal text-gray-400">(optional)</span>
                   </label>
                   <select
@@ -419,7 +420,7 @@ const ContactFormAndInfo = () => {
                     htmlFor="contact-timeline"
                     className="text-xs font-mono uppercase tracking-wider text-gray-400 font-medium"
                   >
-                    Timeline{" "}
+                    Target timeline{" "}
                     <span className="normal-case tracking-normal text-gray-400">(optional)</span>
                   </label>
                   <select
@@ -470,13 +471,20 @@ const ContactFormAndInfo = () => {
                 action="contact"
               />
 
+              {!isSending && fetcher.data?.error && (
+                <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/[0.08] px-3.5 py-3 font-barlow text-sm leading-relaxed text-red-400 [html[data-theme=light]_&]:text-red-700">
+                  {fetcher.data.error} You can also email{" "}
+                  <a href={`mailto:${COMPANY.email}`} className="underline">{COMPANY.email}</a>.
+                </p>
+              )}
+
               {/* Submit Button */}
               <button
                 type="submit"
                 disabled={isSending || !captcha.ready}
                 className="group/btn relative w-full h-[46px] px-6 rounded-[10px] text-sm font-semibold font-barlow text-white bg-primary-solid shadow-[0_2px_12px_rgba(10,132,255,0.4)] hover:bg-primary-solid-hover hover:shadow-[0_4px_20px_rgba(10,132,255,0.5)] hover:-translate-y-[2px] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-98"
               >
-                <span>{isSending ? "Sending Message..." : "Send Message"}</span>
+                <span>{isSending ? "Sending…" : "Send project details"}</span>
                 {!isSending && (
                   <FiSend className="w-4 h-4 group-hover/btn:translate-x-1 group-hover/btn:-translate-y-0.5 transition-transform" />
                 )}
@@ -494,7 +502,7 @@ const ContactFormAndInfo = () => {
         </div>
       </div>
       <BookingModal isOpen={isBookingOpen} onClose={() => setIsBookingOpen(false)} />
-    </div>
+    </section>
   );
 };
 

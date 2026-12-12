@@ -22,8 +22,10 @@ export async function action({ request }: Route.ActionArgs) {
       timeline: parseTimeline(formData.get("timeline")),
     });
   } catch (err) {
-    if (err instanceof ApiError) return { error: err.message };
-    return { error: "We couldn't send your message. Please try again." };
+    if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+      return { error: err.message };
+    }
+    return { error: "Your message couldn’t be sent. Try again." };
   }
 
   return { ok: true };
@@ -36,18 +38,19 @@ export function headers() {
 }
 
 export function meta({}: Route.MetaArgs) {
+  const description = "Tell Weblaud what you need to build, connect or improve. Share your project goals and constraints so our engineers can review the next step.";
   return [
     { title: "Contact Us – Weblaud LLC Software Development Company" },
     {
       name: "description",
       content:
-        "Ready to build your next big idea? Contact Weblaud LLC today. Reach out to our software agency for consultations, inquiries, or project discussions.",
+        description,
     },
     { property: "og:title", content: "Contact Us - Get In Touch With Weblaud" },
     {
       property: "og:description",
       content:
-        "Contact Weblaud for your next digital project. Our team is ready to help transform your ideas into reality.",
+        description,
     },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://weblaud.com/contact" },
@@ -58,7 +61,7 @@ export function meta({}: Route.MetaArgs) {
     {
       name: "twitter:description",
       content:
-        "Reach out to Weblaud to discuss your digital transformation needs and get expert solutions.",
+        description,
     },
     { name: "twitter:image", content: "https://weblaud.com/og-image.jpg" },
     { tagName: "link", rel: "canonical", href: "https://weblaud.com/contact" },

@@ -17,10 +17,12 @@ import {
   Calculator,
   Clock,
   Check,
+  ArrowUpRight,
 } from "lucide-react";
 import { Link } from "react-router";
-import { estimateProject } from "~/lib/calculator";
+import { EARLIER_SPEED_ID, estimateProject, estimateSelectionKey, type EstimateReceipt } from "~/lib/calculator";
 import { track } from "~/lib/analytics";
+import { WHITE_LABEL_PATH } from "~/lib/constants";
 import type { CalculatorConfig } from "~/lib/types";
 import { CALCULATOR_STEPS, StepIndicator } from "./stepIndicator";
 import { OptionCard } from "./optionCard";
@@ -68,8 +70,8 @@ export default function ProjectCalculator({
     timelineSpeeds[0]?.id ?? "",
   );
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
-  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [confirmationKey, setConfirmationKey] = useState<string | null>(null);
+  const [receipts, setReceipts] = useState<Record<string, EstimateReceipt>>({});
 
   const toggleFeature = (id: string) => {
     setSelectedFeatures((prev) =>
@@ -77,7 +79,7 @@ export default function ProjectCalculator({
     );
   };
 
-  const selection = useMemo(
+  const draftSelection = useMemo(
     () => ({
       projectTypeId: selectedType,
       featureIds: selectedFeatures,
@@ -87,23 +89,48 @@ export default function ProjectCalculator({
   );
 
   const estimate = useMemo(
-    () => estimateProject(config, selection),
-    [config, selection],
+    () => estimateProject(config, draftSelection),
+    [config, draftSelection],
   );
+  const selection = {
+    projectTypeId: estimate.projectType?.id ?? selectedType,
+    featureIds: estimate.features.map(({ id }) => id),
+    speedId: estimate.speed?.id ?? selectedSpeed,
+  };
+  const selectionKey = estimateSelectionKey(selection);
+  const receipt = receipts[selectionKey];
+  const displayEstimate = receipt?.result ?? estimate;
+  const earlierUnavailable = timelineSpeeds.some(({ id }) => id === EARLIER_SPEED_ID) &&
+    !estimate.availableSpeeds.some(({ id }) => id === EARLIER_SPEED_ID);
+
+  useEffect(() => {
+    if (estimate.speed && estimate.speed.id !== selectedSpeed) {
+      setSelectedSpeed(estimate.speed.id);
+    }
+  }, [estimate.speed, selectedSpeed]);
 
   const handleReset = () => {
     setStep(1);
     setSelectedType(projectTypes[0]?.id ?? "");
     setSelectedFeatures([]);
     setSelectedSpeed(timelineSpeeds[0]?.id ?? "");
-    setHasSubmitted(false);
-    setIsSuccessModalOpen(false);
+    setReceipts({});
+    setConfirmationKey(null);
   };
 
-  const handleSubmitted = useCallback(() => {
-    setHasSubmitted(true);
-    setIsSuccessModalOpen(true);
+  const handleSubmitted = useCallback((submitted: EstimateReceipt, showConfirmation: boolean) => {
+    const key = estimateSelectionKey(submitted.selection);
+    setReceipts((current) => ({ ...current, [key]: submitted }));
+    if (showConfirmation) {
+      setSelectedSpeed(submitted.selection.speedId);
+      setConfirmationKey(key);
+    }
   }, []);
+
+  const goToStep = (nextStep: number) => {
+    setConfirmationKey(null);
+    setStep(nextStep);
+  };
 
   return (
     <div className="w-full max-w-5xl mx-auto px-0 sm:px-6 lg:px-8 py-2 sm:py-8">
@@ -116,34 +143,37 @@ export default function ProjectCalculator({
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10 relative z-10 flex flex-col items-center">
           <SectionBadge
-            icon={<Calculator className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
+            icon={<Calculator className="w-3 h-3 sm:w-3.5 sm:h-3.5" aria-hidden="true" />}
             color="#0a84ff"
+            badgeLabel="No email required"
             className="mb-2 sm:mb-4 px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-xs"
           >
             <span className="font-bold tracking-[0.06em] text-primary whitespace-nowrap">
-              <span className="sm:hidden">Instant Scope</span>
-              <span className="hidden sm:inline">Instant Scope & Budget</span>
-            </span>
-            <span className="text-white/50 pl-1.5 sm:pl-2 border-l border-white/10 font-medium tracking-[0.04em] text-[9px] sm:text-[11px] whitespace-nowrap">
-              <span className="sm:hidden">Estimator</span>
-              <span className="hidden sm:inline">Project Estimator</span>
+              Project cost estimator
             </span>
           </SectionBadge>
           <h1 className="text-xl sm:text-4xl md:text-5xl font-bold font-barlow text-white tracking-tight mb-2 sm:mb-4 leading-tight">
-            Calculate Your Sprint Scope & Timeline
+            Estimate your project cost
           </h1>
-          <p className="text-gray-400 font-barlow text-xs sm:text-base leading-relaxed max-w-xl">
-            Select your software requirements below to instantly generate an estimated delivery timeline and investment range.
+          <p className="max-w-xl font-barlow text-sm leading-relaxed text-gray-400 sm:text-base">
+            Make three choices to see a budget range and estimated delivery time for your first release.
           </p>
+          <Link
+            to={WHITE_LABEL_PATH}
+            className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.06] px-3.5 font-barlow text-sm font-semibold text-primary transition-colors hover:border-primary/40 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:mt-3"
+          >
+            Request agency pricing
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </Link>
           {usingFallbackConfig && (
-            <p className="mt-2.5 inline-flex items-center gap-2 text-[11px] sm:text-xs font-barlow text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5">
+            <p className="mt-3 inline-flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.08] px-3 py-2 text-left font-barlow text-xs text-amber-300 [html[data-theme=light]_&]:text-amber-800 sm:items-center">
               <FiAlertTriangle className="shrink-0" aria-hidden="true" />
-              <span>Showing indicative rates — we'll confirm exact pricing on your call.</span>
+              <span>We’re using standard rates for this estimate. We’ll confirm your project price in writing.</span>
             </p>
           )}
         </div>
 
-        <StepIndicator step={step} onStepChange={setStep} />
+        <StepIndicator step={step} onStepChange={goToStep} />
 
         {/* Wizard Steps */}
         <div className="relative z-10 min-h-[380px] flex flex-col justify-between">
@@ -153,10 +183,10 @@ export default function ProjectCalculator({
               <motion.div key="step1" {...STEP_TRANSITION} className="space-y-4 sm:space-y-5">
                 <fieldset>
                   <legend className="text-base sm:text-xl font-bold font-barlow text-white mb-3 sm:mb-4 flex items-start gap-2.5 leading-snug">
-                    <span className="w-6 h-6 rounded-lg bg-primary/10 border border-primary/20 text-[#5ab0ff] font-mono text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
+                    <span aria-hidden="true" className="w-6 h-6 rounded-lg bg-primary/10 border border-primary/20 text-[#5ab0ff] font-mono text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
                       01
                     </span>
-                    <span>Select your primary software focus:</span>
+                    <span>What should the first release do?</span>
                   </legend>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                     {projectTypes.map((type) => (
@@ -198,10 +228,10 @@ export default function ProjectCalculator({
               <motion.div key="step2" {...STEP_TRANSITION} className="space-y-4 sm:space-y-5">
                 <fieldset>
                   <legend className="text-base sm:text-xl font-bold font-barlow text-white mb-3 sm:mb-4 flex items-start gap-2.5 leading-snug">
-                    <span className="w-6 h-6 rounded-lg bg-primary/10 border border-primary/20 text-[#5ab0ff] font-mono text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
+                    <span aria-hidden="true" className="w-6 h-6 rounded-lg bg-primary/10 border border-primary/20 text-[#5ab0ff] font-mono text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
                       02
                     </span>
-                    <span>Choose required technical capabilities:</span>
+                    <span>What does it need?</span>
                   </legend>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                     {features.map((feat) => {
@@ -241,20 +271,23 @@ export default function ProjectCalculator({
               <motion.div key="step3" {...STEP_TRANSITION} className="space-y-5 sm:space-y-6">
                 <fieldset>
                   <legend className="text-base sm:text-xl font-bold font-barlow text-white mb-3 sm:mb-4 flex items-start gap-2.5 leading-snug">
-                    <span className="w-6 h-6 rounded-lg bg-primary/10 border border-primary/20 text-[#5ab0ff] font-mono text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
+                    <span aria-hidden="true" className="w-6 h-6 rounded-lg bg-primary/10 border border-primary/20 text-[#5ab0ff] font-mono text-xs flex items-center justify-center font-bold shrink-0 mt-0.5">
                       03
                     </span>
-                    <span>Select delivery pace & view estimated breakdown:</span>
+                    <span>When do you want to launch?</span>
                   </legend>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                    {timelineSpeeds.map((speed) => (
+                    {estimate.availableSpeeds.map((speed) => (
                       <OptionCard
                         key={speed.id}
                         name="speed"
                         type="radio"
                         value={speed.id}
-                        checked={selectedSpeed === speed.id}
-                        onSelect={setSelectedSpeed}
+                        checked={selection.speedId === speed.id}
+                        onSelect={(id) => {
+                          setConfirmationKey(null);
+                          setSelectedSpeed(id);
+                        }}
                         title={speed.label}
                         desc={speed.desc}
                         icon={<Clock className="w-5 h-5 text-primary" />}
@@ -262,12 +295,12 @@ export default function ProjectCalculator({
                           <div
                             aria-hidden="true"
                             className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all duration-300 shrink-0 ${
-                              selectedSpeed === speed.id
+                              selection.speedId === speed.id
                                 ? "bg-primary-solid border-primary-solid text-white shadow-md shadow-blue-500/40 ring-2 ring-primary/20"
                                 : "border-white/20 bg-white/[0.02]"
                             }`}
                           >
-                            {selectedSpeed === speed.id && (
+                            {selection.speedId === speed.id && (
                               <Check className="w-3 h-3 stroke-[3]" />
                             )}
                           </div>
@@ -275,16 +308,34 @@ export default function ProjectCalculator({
                       />
                     ))}
                   </div>
+                  {estimate.speed && earlierUnavailable && (
+                    <p className="mt-3 font-barlow text-sm leading-relaxed text-gray-400">
+                      The estimator has no shorter timeline for these choices. We can discuss your deadline during scoping.
+                    </p>
+                  )}
                 </fieldset>
 
-                <EstimateResult
-                  estimate={estimate}
-                  selection={selection}
-                  submitted={hasSubmitted}
-                  onSubmitted={handleSubmitted}
-                  onBookCall={() => setIsModalOpen(true)}
-                  onReset={handleReset}
-                />
+                {estimate.speed ? (
+                  <EstimateResult
+                    estimate={displayEstimate}
+                    selection={selection}
+                    receipt={receipt}
+                    onSubmitted={handleSubmitted}
+                    onBookCall={() => setIsModalOpen(true)}
+                    onReset={handleReset}
+                  />
+                ) : (
+                  <section className="rounded-2xl border border-primary/25 bg-primary/[0.06] p-5 sm:p-7">
+                    <h2 className="font-barlow text-xl font-bold text-white">This project needs scope review</h2>
+                    <p className="mt-2 font-barlow text-sm leading-relaxed text-gray-400">
+                      Share your requirements and launch target so we can estimate the schedule and price.
+                    </p>
+                    <Link to="/contact#project-details" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-sm font-barlow text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                      Send project details
+                      <ArrowUpRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  </section>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -295,7 +346,7 @@ export default function ProjectCalculator({
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => setStep((s) => s - 1)}
+                onClick={() => goToStep(step - 1)}
                 className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/[0.04] border border-white/[0.08] hover:border-white/20 text-gray-300 hover:text-white transition-all duration-300 cursor-pointer flex items-center gap-1.5"
               >
                 <ChevronLeft className="w-4 h-4 text-white" aria-hidden="true" />
@@ -310,17 +361,17 @@ export default function ProjectCalculator({
                   className="w-4 h-4 text-white group-hover:-translate-x-1 transition-transform"
                   aria-hidden="true"
                 />
-                <span>Back to Services</span>
+                <span>Back to services</span>
               </Link>
             )}
 
             {step < CALCULATOR_STEPS.length && (
               <button
                 type="button"
-                onClick={() => setStep((s) => s + 1)}
-                className="group inline-flex items-center justify-center gap-2.5 bg-primary-solid hover:bg-primary-solid-hover text-white font-barlow font-semibold text-xs sm:text-sm px-6 py-2.5 rounded-full transition-all duration-300 shadow-md shadow-blue-500/25 hover:scale-[1.02] cursor-pointer"
+                onClick={() => goToStep(step + 1)}
+                className="group inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 bg-primary-solid text-white font-barlow font-semibold text-xs sm:text-sm px-4 sm:px-6 py-2.5 rounded-full transition-all duration-300 shadow-md shadow-blue-500/25 hover:bg-primary-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:scale-[1.02]"
               >
-                <span>Next Step</span>
+                <span>{step === 1 ? "Choose features" : "See your estimate"}</span>
                 <span className="flex items-center justify-center w-5 h-5 rounded-full bg-white/20 group-hover:bg-white/30 transition-colors duration-300">
                   <ChevronRight className="w-3.5 h-3.5 text-white group-hover:translate-x-0.5 transition-transform" />
                 </span>
@@ -333,11 +384,12 @@ export default function ProjectCalculator({
       <BookingModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
 
       <EstimateSuccessModal
-        isOpen={isSuccessModalOpen}
-        onClose={() => setIsSuccessModalOpen(false)}
-        estimate={estimate}
+        isOpen={step === 3 && !!estimate.speed && confirmationKey === selectionKey && receipt !== undefined}
+        onClose={() => setConfirmationKey(null)}
+        estimate={displayEstimate}
+        emailStatus={receipt?.emailStatus ?? "unknown"}
         onBookCall={() => {
-          setIsSuccessModalOpen(false);
+          setConfirmationKey(null);
           setIsModalOpen(true);
         }}
       />

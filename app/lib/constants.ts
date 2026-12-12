@@ -34,51 +34,7 @@ export const RESPONSE_TIME = {
   proposal: "within 48 hours",
 } as const;
 
-/**
- * Delivery timeline — SINGLE SOURCE OF TRUTH.
- * Every public timeline claim (hero, meta descriptions, FAQ schema, llms.txt,
- * calculator, insights) must derive from this. Do not hardcode week ranges
- * anywhere else.
- */
-/**
- * Cost-savings claim vs. hiring in-house — SINGLE SOURCE OF TRUTH.
- * Derived from our own published pricing: $4,500-$18,500 fixed sprint fee
- * vs. $180,000+/yr in-house senior hire. Even at the top of our range that's
- * ~90% lower; we state a conservative, defensible 70%+ / under 30% so the
- * claim never needs to be walked back.
- */
-export const SAVINGS = {
-  /** "under 30% of the cost" framing */
-  shareOfCost: "under 30% of the cost",
-  /** "70%+ lower cost" framing */
-  lowerCost: "70%+ lower cost",
-  /** For prose that needs a bare percentage, e.g. "by 70%" */
-  percent: "70%",
-} as const;
-
-/**
- * Case-study results disclosure — SINGLE SOURCE OF TRUTH.
- * Portfolio impact figures are illustrative of typical engagements rather than
- * audited per-client results, so every surface that publishes them must say so
- * in the same words. Once a case study's numbers come from a real, verifiable
- * engagement, move that study out from under this disclosure instead of
- * quietly leaving it covered.
- */
-export const RESULTS_DISCLOSURE =
-  "Figures shown are representative of typical engagement outcomes. Individual results vary with scope, data quality, and existing systems.";
-
-/**
- * Share of repetitive admin hours that automation removes. The home page ROI
- * calculator multiplies by `share`; the bottleneck selector quotes
- * `percentLabel`. One number, so the two cards cannot disagree.
- */
-export const AUTOMATION = {
-  /** Fraction, for arithmetic. */
-  share: 0.75,
-  /** "75% less manual work" framing. */
-  percentLabel: "75%",
-} as const;
-
+/** Typical delivery windows. Each proposal sets its own dates and dependencies. */
 export const TIMELINE = {
   min: 4,
   max: 14,
@@ -92,22 +48,23 @@ export const TIMELINE = {
   enterprise: "within 14 weeks",
 } as const;
 
-/**
- * Fixed sprint-fee pricing — SINGLE SOURCE OF TRUTH.
- * $4,500 (Core MVP sprint) to $18,500 (Enterprise system). Every published price
- * (llms.txt, comparison pages, calculator copy, FAQ schema) must derive from here
- * instead of re-typing the figures.
- */
+/** The published starting fee for the focused scope in the pricing guide. */
 export const PRICING = {
-  min: 4500,
-  max: 18500,
   minLabel: "$4,500",
-  maxLabel: "$18,500",
-  /** En-dash range for prose, e.g. "$4,500 – $18,500" */
-  range: "$4,500 – $18,500",
-  /** Hyphen range for plain-text feeds (llms.txt), e.g. "$4,500 - $18,500" */
-  rangeAscii: "$4,500 - $18,500",
 } as const;
+
+export const COMPANY_LOCATION_COPY =
+  "WEBLAUD LLC is registered in Wyoming, USA. Our engineering team is based in Bangladesh and works with clients worldwide.";
+
+export const COMPANY_FOOTER_TAGLINE = "AI and custom software to cut manual work.";
+
+/**
+ * Who Weblaud is in one sentence, worded the same everywhere answer engines
+ * read it (llms.txt, the Organization JSON-LD), so assistants resolve one
+ * consistent entity. Change it here only.
+ */
+export const COMPANY_ENTITY_STATEMENT =
+  "Weblaud LLC is a software company that builds AI voice receptionists, AI workflow automation and custom web and mobile software, with the scope and fixed fee agreed before work starts.";
 
 /**
  * Company identity, contact, and location facts — SINGLE SOURCE OF TRUTH.
@@ -127,14 +84,6 @@ export const COMPANY = {
   twitterHandle: "@weblaud",
   /** Positioning: capability-led, serving clients worldwide. */
   remoteFirst: true,
-  address: {
-    streetAddress: "1621 Central Ave",
-    addressLocality: "Cheyenne",
-    addressRegion: "WY",
-    postalCode: "82001",
-    addressCountry: "US",
-  },
-  geo: { latitude: 41.14, longitude: -104.8202 },
   areaServed: ["US", "CA", "GB", "EU", "Worldwide"],
   sameAs: [
     "https://github.com/weblaud-us",

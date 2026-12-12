@@ -426,6 +426,10 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
         </aside>
         )}
 
+        {["dedicated-engineering-pods-vs-freelancers-agencies-roi", "accelerating-enterprise-time-to-market-agile-sprints"].includes(article.slug) && (
+          <p className="mt-8 text-gray-300">Need engineering capacity for a client milestone? <Link className="text-primary underline" to="/white-label-development">See how agency delivery works</Link>.</p>
+        )}
+
         {/* Author Bio Card & Return Link */}
         <div className="rounded-2xl p-4 sm:p-5 bg-[#0e0e0e] border border-[#1f1f1f] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3.5 sm:gap-4 mt-10 sm:mt-12">
           <div className="flex items-center gap-3 text-left">

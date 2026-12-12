@@ -1,7 +1,6 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { ArrowUpRight, CalendarDays, Loader2, X } from "lucide-react";
+import { Dialog } from "radix-ui";
+import { useEffect, useRef, useState } from "react";
 import { track } from "~/lib/analytics";
 import { BOOKING_URL } from "~/lib/constants";
 
@@ -15,85 +14,77 @@ interface BookingModalProps {
 
 export const BookingModal = ({ isOpen, onClose }: BookingModalProps) => {
   const [isLoading, setIsLoading] = useState(true);
+  const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      setIsLoading(true);
-      // Every "Book a call" button on the site opens this modal, so one event
-      // here covers them all; the path says which page it came from.
-      track("book_call_click", { location: window.location.pathname });
-    } else {
-      document.body.style.overflow = "unset";
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-    };
+    if (!isOpen) return;
+    setIsLoading(true);
+    track("book_call_click", { location: window.location.pathname });
   }, [isOpen]);
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const modalContent = (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4 md:p-6" style={{ pointerEvents: 'auto' }}>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-5xl bg-card-bg rounded-t-2xl sm:rounded-2xl overflow-hidden border-t sm:border border-white/10 shadow-2xl h-[90vh] sm:h-auto"
-          >
-            {/* Header / Close Button */}
-            <div className="absolute top-0 right-0 z-20 p-4 flex justify-end pointer-events-none">
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close booking calendar"
-                className="p-2 rounded-full bg-black/50 text-white/70 hover:text-white hover:bg-black/70 transition-colors cursor-pointer backdrop-blur-md pointer-events-auto"
-              >
-                <X size={20} />
-              </button>
+  return (
+    <Dialog.Root open={isOpen} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[9998] bg-[#020617]/65 backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200" />
+        <Dialog.Content
+          data-lenis-prevent
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            opener.current?.focus();
+          }}
+          className="fixed inset-x-0 bottom-0 z-[9999] mx-auto flex h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl border border-white/15 bg-card-bg shadow-[0_28px_84px_rgba(2,6,23,0.38)] outline-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 sm:bottom-auto sm:top-1/2 sm:h-[86dvh] sm:w-[calc(100%-2rem)] sm:-translate-y-1/2 sm:rounded-3xl"
+        >
+          <header className="relative flex shrink-0 items-start gap-3 border-b border-white/10 bg-linear-to-r from-primary/[0.08] to-transparent p-4 pr-16 sm:items-center sm:gap-4 sm:px-6 sm:pr-20">
+            <span className="hidden size-11 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/10 text-primary min-[375px]:grid sm:size-12" aria-hidden="true">
+              <CalendarDays className="size-5" />
+            </span>
+            <div>
+              <Dialog.Title className="font-barlow text-xl font-bold tracking-tight text-white sm:text-2xl">
+                Choose a time to talk
+              </Dialog.Title>
+              <Dialog.Description className="mt-1 font-barlow text-sm leading-relaxed text-gray-300">
+                We’ll discuss what you want to fix, what tools are involved, and what a first release could cover.
+              </Dialog.Description>
             </div>
-
-            {/* Loading Spinner */}
+            <Dialog.Close
+              aria-label="Close booking calendar"
+              className="absolute right-3 top-3 grid size-11 cursor-pointer place-items-center rounded-xl border border-white/10 bg-card-bg text-gray-400 transition-colors hover:border-primary/30 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:right-4 sm:top-4"
+          >
+              <X className="size-5" aria-hidden="true" />
+            </Dialog.Close>
+          </header>
+          <div className="relative min-h-0 flex-1 bg-[#fff]">
             {isLoading && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-card-bg">
-                <Loader2 className="w-10 h-10 text-primary animate-spin" />
+              <div role="status" className="absolute inset-0 z-10 grid place-items-center bg-card-bg">
+                <Loader2 className="size-8 text-primary motion-safe:animate-spin" aria-hidden="true" />
+                <span className="sr-only">Loading booking calendar</span>
               </div>
             )}
-
-            <div className="w-full h-full sm:h-[80vh] bg-white">
-              <iframe
-                src={BOOKING_EMBED_URL}
-                title="Book a discovery call with Weblaud"
-                loading="lazy"
-                style={{ border: "none", width: "100%", height: "100%" }}
-                id="zcal-invite"
-                onLoad={() => setIsLoading(false)}
-              ></iframe>
-            </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+            <iframe
+              src={BOOKING_EMBED_URL}
+              title="Book a call with Weblaud"
+              className="h-full w-full border-0"
+              style={{ pointerEvents: "auto" }}
+              tabIndex={isLoading ? -1 : undefined}
+              onLoad={() => setIsLoading(false)}
+            />
+          </div>
+          <div className="flex shrink-0 justify-end border-t border-white/10 px-4 sm:px-6">
+            <a
+              href={BOOKING_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-sm font-barlow text-sm font-medium text-gray-400 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              Open calendar in a new tab
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
-
-  if (!mounted) return null;
-  
-  // Use createPortal to ensure the modal breaks out of all parent CSS contexts
-  return typeof document !== "undefined"
-    ? createPortal(modalContent, document.body)
-    : modalContent;
 };

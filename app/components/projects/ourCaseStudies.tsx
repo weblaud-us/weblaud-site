@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { FiLayers } from "react-icons/fi";
 import {
   useBlurAnimation,
   useBlurAnimationList,
@@ -6,14 +7,17 @@ import {
 import { getBlurAnimationClasses } from "~/lib/animations";
 import { ProjectCard } from "../ui/project-card";
 import SectionBadge from "../ui/section-badge";
-import { FiLayers } from "react-icons/fi";
 import type { Project } from "~/lib/types";
 
 interface OurCaseStudiesProps {
+  id: string;
+  title: string;
+  badge: string;
+  description: string;
   projects: Project[];
 }
 
-const OurCaseStudies = ({ projects }: OurCaseStudiesProps) => {
+const OurCaseStudies = ({ id, title, badge, description, projects }: OurCaseStudiesProps) => {
   const projectIds = useMemo(() => projects.map((p) => p.id), [projects]);
   const { itemRefs, isItemVisible } = useBlurAnimationList(
     projectIds,
@@ -26,30 +30,27 @@ const OurCaseStudies = ({ projects }: OurCaseStudiesProps) => {
   if (projects.length === 0) return null;
 
   return (
-    <div className="bg-black px-4 sm:px-6 lg:px-8 xl:px-10 py-12 md:py-16 lg:py-25">
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="scroll-mt-24 bg-black px-4 sm:px-6 lg:px-8 xl:px-10 py-12 md:py-16 lg:py-25"
+    >
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12 md:mb-16">
-          <SectionBadge
-            icon={<FiLayers className="w-3.5 h-3.5" />}
-            text="Our Case Studies"
-            badgeLabel="Featured Work"
-            color="#0a84ff"
-            className="mb-4"
-          />
+          <SectionBadge icon={<FiLayers className="size-3.5" aria-hidden="true" />} text={badge} color="#0a84ff" className="mb-4" />
           <h2
+            id={`${id}-title`}
             ref={titleRef}
             className={`text-white font-barlow font-bold text-2xl md:text-3xl lg:text-4xl mb-4 tracking-tight ${getBlurAnimationClasses(isTitleVisible)}`}
           >
-            Our Case Studies
+            {title}
           </h2>
           <p
             ref={descRef}
             className={`text-white/70 font-barlow text-base md:text-lg max-w-3xl mx-auto leading-relaxed ${getBlurAnimationClasses(isDescVisible)}`}
             style={{ transitionDelay: "200ms" }}
           >
-            Explore our portfolio of recent projects spanning cloud infrastructure,
-            machine learning, and enterprise platforms. Each case study demonstrates
-            our technical approach, deliverables, and typical engagement outcomes.
+            {description}
           </p>
         </div>
 
@@ -67,8 +68,9 @@ const OurCaseStudies = ({ projects }: OurCaseStudiesProps) => {
                 style={{ transitionDelay: `${(index % 3) * 120}ms` }}
               >
                 <ProjectCard
+                  publicationLabel={project.publicationLabel}
                   title={project.title}
-                  description={project.description}
+                  description={project.publicationStatus === "verified" && project.businessImpact ? project.businessImpact : project.description}
                   features={project.features}
                   image={project.image}
                   imageAlt={project.imageAlt}
@@ -79,7 +81,7 @@ const OurCaseStudies = ({ projects }: OurCaseStudiesProps) => {
           })}
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -1,4 +1,5 @@
-import React, { useState, useRef, useLayoutEffect } from "react";
+import React, { useEffect, useState, useRef, useLayoutEffect } from "react";
+import { useLocation } from "react-router";
 import { FiPlus } from "react-icons/fi";
 import IconTile from "../ui/icon-tile";
 import {
@@ -59,6 +60,8 @@ interface FAQRowProps {
   reduce: boolean | null;
   onToggle: () => void;
   rowRef: (el: HTMLLIElement | null) => void;
+  anchor?: string;
+  answerActions?: React.ReactNode;
 }
 
 function FAQRow({
@@ -71,6 +74,8 @@ function FAQRow({
   reduce,
   onToggle,
   rowRef,
+  anchor,
+  answerActions,
 }: FAQRowProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState(0);
@@ -95,11 +100,12 @@ function FAQRow({
 
   return (
     <motion.li
+      id={anchor}
       ref={rowRef}
       layout="position"
       initial={false}
       transition={reduce ? { duration: 0 } : ROW_TRANSITION}
-      className={`rounded-2xl border bg-[#0e0e0e] transition-colors duration-300 overflow-hidden ${
+      className={`scroll-mt-28 rounded-2xl border bg-[#0e0e0e] transition-colors duration-300 overflow-hidden motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:blur-none motion-reduce:transition-none ${
         isOpen
           ? "border-primary/50"
           : "border-[#1f1f1f] hover:border-white/15"
@@ -144,7 +150,7 @@ function FAQRow({
                 ? "bg-primary/15 border-primary/40 text-primary"
                 : "bg-white/[0.04] border-white/[0.08] text-white/70 hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
             }`}
-            aria-label={isOpen ? "Collapse" : "Expand"}
+            aria-label={item.question}
           >
             <motion.span
               animate={{ rotate: isOpen ? 45 : 0 }}
@@ -161,6 +167,7 @@ function FAQRow({
           role="region"
           aria-labelledby={buttonId}
           aria-hidden={!isOpen}
+          inert={!isOpen}
           initial={false}
           animate={{ height: isOpen ? contentHeight : 0 }}
           transition={
@@ -184,6 +191,7 @@ function FAQRow({
             <p className="text-sm md:text-[15px] text-gray-400 font-barlow leading-relaxed">
               {item.answer}
             </p>
+            {answerActions}
           </motion.div>
         </motion.div>
       </div>
@@ -195,14 +203,20 @@ interface FAQProps {
   faqs: FaqItem[];
   /** "left" uses the home page's editorial heading; other pages keep the centred badge. */
   align?: "center" | "left";
+  linkedAnswer?: { itemId: string; anchor: string; actions?: React.ReactNode };
 }
 
-export default function FAQ({ faqs, align = "center" }: FAQProps) {
+export default function FAQ({ faqs, align = "center", linkedAnswer }: FAQProps) {
   const reduce = useReducedMotion();
+  const location = useLocation();
   const items = faqs;
+  const linkedItemId = linkedAnswer && location.hash === `#${linkedAnswer.anchor}` ? linkedAnswer.itemId : undefined;
   const [openId, setOpenId] = React.useState<string | null>(
     items[0]?._id ?? null,
   );
+  useEffect(() => {
+    if (linkedItemId) setOpenId(linkedItemId);
+  }, [linkedItemId, location.key]);
 
   const [titleRef, isTitleVisible] = useBlurAnimation<HTMLHeadingElement>();
   const { itemRefs, isItemVisible } = useBlurAnimationList(
@@ -250,6 +264,7 @@ export default function FAQ({ faqs, align = "center" }: FAQProps) {
             const panelId = `faq-panel-${item._id}`;
             const buttonId = `faq-button-${item._id}`;
             const itemVisible = isItemVisible(item._id);
+            const rowLink = linkedAnswer?.itemId === item._id ? linkedAnswer : undefined;
             return (
               <FAQRow
                 key={item._id}
@@ -260,6 +275,8 @@ export default function FAQ({ faqs, align = "center" }: FAQProps) {
                 buttonId={buttonId}
                 itemVisible={itemVisible}
                 reduce={reduce}
+                anchor={rowLink?.anchor}
+                answerActions={rowLink?.actions}
                 onToggle={() => toggle(item._id)}
                 rowRef={(el) => {
                   if (el) itemRefs.current.set(item._id, el);

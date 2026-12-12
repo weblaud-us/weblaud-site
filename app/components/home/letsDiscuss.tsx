@@ -1,22 +1,23 @@
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { Button } from "../ui/button";
 import GlassButton from "../ui/glass-button";
-import { HiMail } from "react-icons/hi";
+import { HiCalculator } from "react-icons/hi";
+import { Rocket } from "lucide-react";
 import { useBlurAnimation } from "~/hooks/useBlurAnimation";
 import {
   getBlurAnimationClasses,
   getBlurAnimationDelay,
 } from "~/lib/animations";
-import { Link, useLocation } from "react-router";
-import { useState } from "react";
-import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
+import { useLocation } from "react-router";
+import { LazyBookingModal as BookingModal } from "../ui/lazy-booking-modal";
 import SectionBadge from "~/components/ui/section-badge";
-import { Rocket } from "lucide-react";
-import { DISCOVERY_CALL, RESPONSE_TIME } from "~/lib/constants";
+import { useSafeReducedMotion } from "./heroMotion";
 
 const LetsDiscuss = () => {
   const location = useLocation();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const reduce = useSafeReducedMotion();
 
   const [containerRef, isContainerVisible] = useBlurAnimation<HTMLDivElement>(
     0.3,
@@ -35,6 +36,7 @@ const LetsDiscuss = () => {
     false,
     location.pathname
   );
+  const animate = isContainerVisible && !reduce;
 
   return (
     <section id="discuss" className="relative scroll-mt-24 py-20 px-4 sm:px-6 lg:px-8 bg-black overflow-hidden">
@@ -52,10 +54,10 @@ const LetsDiscuss = () => {
           <motion.div className="absolute -bottom-10 -right-10 w-72 h-72 bg-primary/15 rounded-full blur-3xl" />
           <motion.div
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-primary/5 rounded-full blur-3xl"
-            animate={{
+            animate={animate ? {
               scale: [1, 1.4, 1],
               opacity: [0.2, 0.3, 0.2],
-            }}
+            } : { opacity: 0.25 }}
             transition={{
               duration: 7,
               repeat: Infinity,
@@ -68,15 +70,7 @@ const LetsDiscuss = () => {
           <div className="absolute bottom-0 right-0 w-32 h-32 border-b-2 border-r-2 border-primary/40 rounded-br-3xl" />
 
           <div className="relative z-10 text-center">
-            <div className={getBlurAnimationClasses(isTitleVisible)}>
-              <SectionBadge
-                icon={<Rocket className="w-3.5 h-3.5" />}
-                text="Start Your Project"
-                badgeLabel="Let's Build Together"
-                color="#0a84ff"
-                className="mb-6"
-              />
-            </div>
+            <SectionBadge icon={<Rocket className="size-3.5" />} text="Project fit" color="#0a84ff" className="mb-6" />
             <h2
               ref={titleRef}
               className={`text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold font-barlow mb-6 md:mb-8 ${getBlurAnimationClasses(
@@ -87,9 +81,9 @@ const LetsDiscuss = () => {
             >
               <motion.span
                 className="inline-block bg-linear-to-b from-white via-white/90 to-white/70 bg-clip-text text-transparent"
-                animate={{
+                animate={animate ? {
                   backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
-                }}
+                } : undefined}
                 transition={{
                   duration: 5,
                   repeat: Infinity,
@@ -97,15 +91,15 @@ const LetsDiscuss = () => {
                 }}
                 style={{ backgroundSize: "200% 200%" }}
               >
-                LET'S ARCHITECT YOUR
-              </motion.span>
+                What’s one thing your team
+              </motion.span>{" "}
               <br />
               <motion.span
                 className="inline-block bg-linear-to-r from-primary via-primary/40 to-primary bg-clip-text text-transparent"
-                animate={{
+                animate={animate ? {
                   backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
                   backgroundSize: ["200% 200%", "250% 250%", "200% 200%"],
-                }}
+                } : undefined}
                 transition={{
                   duration: 10,
                   repeat: Infinity,
@@ -113,7 +107,7 @@ const LetsDiscuss = () => {
                 }}
                 style={{ backgroundSize: "200% 200%" }}
               >
-                NEXT ADVANTAGE
+                should spend less time on?
               </motion.span>
             </h2>
 
@@ -125,9 +119,7 @@ const LetsDiscuss = () => {
               )}`}
               style={getBlurAnimationDelay(400)}
             >
-              Book a free {DISCOVERY_CALL.label} strategy call. Whether you need an autonomous AI
-              workflow or a full-scale custom platform, we'll review your requirements, scope your
-              milestones, and send a detailed proposal {RESPONSE_TIME.proposal}.
+              Bring a workflow you want to fix or a product you need to launch. Talk it through with a senior engineer. We’ll discuss what a first release could cover and what we’d need to scope it.
             </p>
 
             <div
@@ -138,28 +130,22 @@ const LetsDiscuss = () => {
               )}`}
               style={getBlurAnimationDelay(600)}
             >
-              <Button
-                onClick={() => setIsModalOpen(true)}
-                className="text-xs font-bold px-9 py-4.5"
-              >
-                Book a Call
+              <Button type="button" onClick={() => setIsBookingOpen(true)} className="min-h-11 bg-primary-solid px-9 font-barlow text-sm font-bold text-white shadow-[0_4px_20px_rgba(10,132,255,0.3)] hover:bg-primary-solid-hover">
+                Discuss your project
               </Button>
 
               <GlassButton
-                icon={HiMail}
-                to="/contact"
-                className="cursor-pointer"
+                icon={HiCalculator}
+                to="/calculator"
+                className="min-h-11 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
               >
-                Send a Message
+                Get a budget estimate
               </GlassButton>
             </div>
           </div>
         </div>
       </div>
-      <BookingModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
+      <BookingModal isOpen={isBookingOpen} onClose={() => setIsBookingOpen(false)} />
     </section>
   );
 };

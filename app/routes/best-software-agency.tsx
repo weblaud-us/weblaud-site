@@ -3,12 +3,7 @@ import { FiArrowRight } from "react-icons/fi";
 import type { Route } from "./+types/best-software-agency";
 import IntentLandingPage from "~/components/landing/IntentLandingPage";
 import { buildLandingMeta } from "~/lib/landing-schema";
-import {
-  bestSoftwareAgencyPage,
-  vsPages,
-  solutionPages,
-  softwareDevelopmentCostPage,
-} from "~/data/landing";
+import { AGENCY_DIRECTORY, bestSoftwareAgencyPage } from "~/data/landing";
 
 export function headers() {
   return {
@@ -23,19 +18,13 @@ export function meta(_: Route.MetaArgs) {
 /** Directory of related pages — makes this the internal-linking hub for the
  *  whole intent-landing system, which both readers and crawlers follow. */
 function DirectorySection() {
-  const links = [
-    ...solutionPages.map((p) => ({ to: p.path, label: p.h1 })),
-    ...vsPages.map((p) => ({ to: p.path, label: p.h1 })),
-    { to: softwareDevelopmentCostPage.path, label: softwareDevelopmentCostPage.h1 },
-  ];
-
   return (
     <div className="mb-16">
       <h2 className="text-2xl font-bold font-barlow text-white mb-6">
-        Find the Right Fit for Your Project
+        {AGENCY_DIRECTORY.heading}
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {links.map((link) => (
+        {AGENCY_DIRECTORY.links.map((link) => (
           <Link
             key={link.to}
             to={link.to}

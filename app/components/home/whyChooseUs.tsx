@@ -1,50 +1,40 @@
-import { motion } from "framer-motion";
 import { useBlurAnimation } from "~/hooks/useBlurAnimation";
 import { getBlurAnimationClasses } from "~/lib/animations";
 import { Zap, Users, ShieldCheck, Clock } from "lucide-react";
-import { TIMELINE } from "~/lib/constants";
 import { HomeSectionHeading } from "./homeSectionHeading";
 
 const reasons = [
   {
-    tag: "Innovation",
-    title: "AI-Native + Full-Stack Depth",
-    description:
-      "Most AI agencies can't build scalable backends, and traditional dev shops bolt AI on as an afterthought. We architect production software and autonomous AI under one roof.",
-    icon: Zap,
-    number: "01",
-    highlightLabel: "Focus",
-    highlightValue: "Cloud, AI & Full-Stack",
-  },
-  {
-    tag: "Collaboration",
-    title: "Direct Engineer Access",
-    description:
-      "Skip account managers and game-of-telephone delays. Work directly with senior engineers via dedicated Slack channels, transparent trackers, and weekly live demos.",
+    category: "Team",
+    title: "Talk to the engineers building it",
+    description: "Work directly with senior engineers on scope, decisions, and demos.",
     icon: Users,
-    number: "02",
-    highlightLabel: "Cadence",
-    highlightValue: "Weekly Live Demos",
+    detailLabel: "Reviews",
+    detail: "Agreed checkpoints",
   },
   {
-    tag: "Excellence",
-    title: "Clean, Type-Safe Architecture",
-    description:
-      "Strict engineering benchmarks, modular microservices, automated CI/CD test suites, and maintainable production codebases built to pass technical due diligence.",
-    icon: ShieldCheck,
-    number: "03",
-    highlightLabel: "Standard",
-    highlightValue: "Zero Tech Debt",
-  },
-  {
-    tag: "Reliable Delivery",
-    title: "Fast, Predictable Turnaround",
-    description:
-      "Fixed-scope milestone planning with predictable shipping sprints and guaranteed turnaround timelines—no runaway hourly billing.",
+    category: "Pricing",
+    title: "Agree the fee before work begins",
+    description: "You approve the fixed fee for the agreed work. For changes, you see the revised scope, fee, and schedule before signing off.",
     icon: Clock,
-    number: "04",
-    highlightLabel: "Timeline",
-    highlightValue: `${TIMELINE.min}–${TIMELINE.max} Week Sprints`,
+    detailLabel: "Changes",
+    detail: "Written approval",
+  },
+  {
+    category: "Ownership",
+    title: "Own the custom work",
+    description: "You get the project IP, source code, and agreed handover. We identify the third-party services and licenses your system uses.",
+    icon: ShieldCheck,
+    detailLabel: "Handover",
+    detail: "Code and docs",
+  },
+  {
+    category: "AI review",
+    title: "Know how the system handles exceptions",
+    description: "For AI features, we agree what the system can do on its own, what it sends to a person, and how we’ll test it.",
+    icon: Zap,
+    detailLabel: "Escalation",
+    detail: "Human review",
   },
 ];
 
@@ -54,7 +44,7 @@ const WhyChooseUs = () => {
   return (
     <section id="why-weblaud" className="scroll-mt-24 bg-black px-4 sm:px-6 lg:px-8 py-16 sm:py-20 md:py-24 relative overflow-hidden">
       <div className="max-w-7xl mx-auto relative z-10">
-        <HomeSectionHeading eyebrow="Our Edge" title="Why High-Growth Teams Choose Weblaud" />
+        <HomeSectionHeading eyebrow="Working with Weblaud" title="What you can hold us to" />
 
         <div
           ref={cardsRef}
@@ -66,45 +56,20 @@ const WhyChooseUs = () => {
               <div
                 key={reason.title}
                 style={{ transitionDelay: `${index * 90}ms` }}
-                className={`group relative rounded-2xl p-6 lg:p-7 bg-[#0e0e0e] border border-[#1f1f1f] hover:border-primary/40 transition-all duration-700 hover:-translate-y-1 flex flex-col justify-between cursor-default ${getBlurAnimationClasses(areCardsVisible)}`}
+                className={`group relative flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-card-bg p-6 hover:border-primary/40 lg:p-7 ${getBlurAnimationClasses(areCardsVisible)}`}
               >
                 <div>
-                  {/* Top Row: Icon Box + Step Index */}
-                  <div className="flex items-center justify-between mb-4 sm:mb-6">
-                    <div className="w-9 h-9 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-xl bg-white/[0.03] border border-white/[0.08] group-hover:border-primary/30 group-hover:bg-primary/10 flex items-center justify-center text-primary transition-all duration-300">
-                      <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-
-                    <span className="font-mono text-[10px] sm:text-xs font-bold tracking-widest text-white/20 group-hover:text-primary transition-colors duration-300">
-                      {reason.number}
-                    </span>
+                  <div className="mb-4 flex size-11 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-primary transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 sm:mb-6">
+                    <Icon aria-hidden="true" className="size-5" />
                   </div>
-
-                  {/* Category Tag */}
-                  <span className="text-[11px] font-mono tracking-wider uppercase text-primary block mb-1 sm:mb-2 font-medium">
-                    {reason.tag}
-                  </span>
-
-                  {/* Title */}
-                  <h3 className="text-lg font-bold font-barlow text-white tracking-tight mb-2 group-hover:text-primary transition-colors duration-300">
-                    {reason.title}
-                  </h3>
-
-                  {/* Description */}
-                  <p className="text-gray-400 font-barlow text-sm leading-relaxed mb-4">
-                    {reason.description}
-                  </p>
+                  <p className="mb-2 font-mono text-[11px] font-medium uppercase tracking-wider text-primary">{reason.category}</p>
+                  <h3 className="mb-2 font-barlow text-lg font-bold tracking-tight text-white">{reason.title}</h3>
+                  <p className="mb-4 font-barlow text-sm leading-relaxed text-gray-400">{reason.description}</p>
                 </div>
-
-                {/* Structured Metadata Bottom Bar */}
-                <div className="pt-3 sm:pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono">
-                  <span className="text-white/35 uppercase tracking-wider text-[11px]">
-                    {reason.highlightLabel}
-                  </span>
-                  <span className="text-primary font-medium tracking-wide text-[11px]">
-                    {reason.highlightValue}
-                  </span>
-                </div>
+                <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-white/[0.08] pt-3 font-mono text-[11px] sm:pt-4">
+                  <dt className="uppercase tracking-wider text-gray-400">{reason.detailLabel}</dt>
+                  <dd className="font-medium text-primary">{reason.detail}</dd>
+                </dl>
               </div>
             );
           })}

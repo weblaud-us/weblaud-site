@@ -46,7 +46,7 @@ export function parseHeardAbout(value: unknown): HeardAbout | undefined {
 /**
  * Optional qualifiers on the contact form. Values must match BUDGET_OPTIONS /
  * TIMELINE_OPTIONS in the backend's leads/lead.constants.ts — the API rejects
- * anything else. The bands start at our minimum sprint fee (PRICING.min).
+ * anything else.
  */
 export const BUDGET_OPTIONS: { value: BudgetBand; label: string }[] = [
   { value: "under_5k", label: "Under $5k" },

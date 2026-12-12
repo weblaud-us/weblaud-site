@@ -1,7 +1,9 @@
 import type { Route } from "./+types/software-development-cost";
 import IntentLandingPage from "~/components/landing/IntentLandingPage";
+import PriceTable from "~/components/landing/PriceTable";
 import { buildLandingMeta } from "~/lib/landing-schema";
 import { softwareDevelopmentCostPage } from "~/data/landing";
+import { priceRows } from "~/data/answers";
 
 export function headers() {
   return {
@@ -9,10 +11,18 @@ export function headers() {
   };
 }
 
-export function meta(_: Route.MetaArgs) {
-  return buildLandingMeta(softwareDevelopmentCostPage);
+export function loader() {
+  return { priceRows: priceRows() };
 }
 
-export default function SoftwareDevelopmentCostPage() {
-  return <IntentLandingPage config={softwareDevelopmentCostPage} />;
+export function meta({ data }: Route.MetaArgs) {
+  return buildLandingMeta(softwareDevelopmentCostPage, { priceRows: data?.priceRows });
+}
+
+export default function SoftwareDevelopmentCostPage({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
+  return (
+    <IntentLandingPage config={softwareDevelopmentCostPage}>
+      <PriceTable rows={loaderData.priceRows} />
+    </IntentLandingPage>
+  );
 }

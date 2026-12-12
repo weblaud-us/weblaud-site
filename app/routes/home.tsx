@@ -1,6 +1,6 @@
 import type { Route } from "./+types/home";
+import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
 import BannerHome from "~/components/home/bannerHome";
 import OurSpeciality from "~/components/home/ourSpeciality";
 import WhyChooseUs from "~/components/home/whyChooseUs";
@@ -12,8 +12,10 @@ import FeaturedWork from "~/components/home/featuredWork";
 import RoiCalculatorWidget from "~/components/home/RoiCalculatorWidget";
 import BottleneckSelector from "~/components/home/bottleneckSelector";
 import CoreCapabilities from "~/components/home/coreCapabilities";
-import { HOME_FAQS } from "~/data/home-content";
-import { TIMELINE, COMPANY, WHITE_LABEL_PATH } from "~/lib/constants";
+import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
+import { Button } from "~/components/ui/button";
+import { HOME_FAQS, HOME_PRICING_FAQ_ID } from "~/data/home-content";
+import { COMPANY } from "~/lib/constants";
 import { fetchOptional, resolveMediaUrl } from "~/lib/api.server";
 import { optimizeMediaUrl } from "~/lib/media";
 import { toProject, type BackendProject } from "~/lib/adapters/project.server";
@@ -23,11 +25,13 @@ import type { Testimonial } from "~/lib/types";
 const FEATURED_PROJECT_COUNT = 3;
 
 export async function loader() {
-  const [testimonials, backendProjects] = await Promise.all([
-    fetchOptional<Testimonial[]>("/testimonials", []),
+  const [backendTestimonials, backendProjects] = await Promise.all([
+    fetchOptional<(Testimonial & { publicationApproved?: boolean })[]>("/testimonials", []),
     fetchOptional<BackendProject[]>("/projects", []),
   ]);
+  const testimonials = backendTestimonials.filter((testimonial) => testimonial.publicationApproved === true && testimonial.isActive);
   const featuredProjects = backendProjects
+    .filter((project) => project.publicationStatus === "verified")
     .slice(0, FEATURED_PROJECT_COUNT)
     .map(toProject)
     // Same card as /projects, which renders ~400 px wide.
@@ -45,6 +49,8 @@ export function headers() {
 }
 
 export function meta({ data }: Route.MetaArgs) {
+  const title = "Custom AI & Software Development | Weblaud";
+  const description = "Cut manual work, answer more calls, and build software you own. Agree on the scope and fee up front with the senior engineers building it.";
   // Same array the FAQ section renders, so the schema matches the visible answers.
   const faqMainEntity = HOME_FAQS.map((faq) => ({
     "@type": "Question",
@@ -83,40 +89,19 @@ export function meta({ data }: Route.MetaArgs) {
     }));
 
   return [
-    { title: "Weblaud LLC – Software Development Company" },
-    {
-      name: "description",
-      content:
-        `We build admin platforms, mobile apps, and AI tools for businesses that have outgrown manual processes. Most projects ship in ${TIMELINE.range}.`,
-    },
-    {
-      property: "og:title",
-      content: "Weblaud LLC – Software Development Company",
-    },
-    {
-      property: "og:description",
-      content:
-        `We build admin platforms, mobile apps, and AI tools for businesses that have outgrown manual processes. Most projects ship in ${TIMELINE.range}.`,
-    },
+    { title },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://weblaud.com/" },
     { property: "og:image", content: "https://weblaud.com/og-image.jpg" },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
-    {
-      property: "og:image:alt",
-      content: "Weblaud LLC – Software Development Company",
-    },
+    { property: "og:image:alt", content: title },
     { name: "twitter:card", content: "summary_large_image" },
-    {
-      name: "twitter:title",
-      content: "Weblaud LLC – Software Development Company",
-    },
-    {
-      name: "twitter:description",
-      content:
-        `We build admin platforms, mobile apps, and AI tools for businesses that have outgrown manual processes. Most projects ship in ${TIMELINE.range}.`,
-    },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
     { name: "twitter:image", content: "https://weblaud.com/og-image.jpg" },
     {
       "script:ld+json": {
@@ -130,41 +115,44 @@ export function meta({ data }: Route.MetaArgs) {
   ];
 }
 
-/**
- * Order follows the buyer's questions: what you do and on what stack, which of
- * it fits my bottleneck, how you deliver, proof, why you over others, what
- * manual work is costing me, remaining objections, then the call.
- * FeaturedWork and OurSay render only when the CMS has published entries.
- */
 export default function Home({ loaderData }: Route.ComponentProps) {
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+
   return (
     <>
       <BannerHome />
-      <TrustedPartnerships />
+      <FeaturedWork projects={loaderData.featuredProjects} />
+      <OurSay testimonials={loaderData.testimonials} />
       <CoreCapabilities />
-      <section aria-labelledby="agency-partnership-heading" className="bg-black px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 rounded-2xl border border-primary/25 bg-card-bg p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div>
-            <h2 id="agency-partnership-heading" className="font-barlow text-xl font-bold text-white sm:text-2xl">
-              White-label development for agencies
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-gray-400 sm:text-base">
-              Bring custom apps, portals, and AI automation to your clients under your agency’s brand.
-            </p>
-          </div>
-          <Link to={WHITE_LABEL_PATH} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-md font-barlow font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:self-auto">
-            Explore agency partnerships <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
+
       <BottleneckSelector />
       <OurSpeciality />
-      <FeaturedWork projects={loaderData.featuredProjects} />
       <WhyChooseUs />
-      <OurSay testimonials={loaderData.testimonials} />
+      <TrustedPartnerships />
       <RoiCalculatorWidget />
-      <FAQ faqs={HOME_FAQS} align="left" />
+      <FAQ
+        faqs={HOME_FAQS}
+        align="left"
+        linkedAnswer={{
+          itemId: HOME_PRICING_FAQ_ID,
+          anchor: "pricing",
+          actions: (
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button type="button" className="min-h-11 rounded-full bg-primary-solid px-5 font-barlow font-semibold text-white hover:bg-primary-solid-hover" onClick={() => setIsBookingOpen(true)}>
+                Discuss your project
+              </Button>
+              <Button asChild variant="outline" className="min-h-11 rounded-full px-5 font-barlow font-semibold">
+                <Link to="/calculator">Get a budget estimate</Link>
+              </Button>
+              <Link to="/software-development-cost" className="inline-flex min-h-11 items-center rounded-sm px-1 font-barlow text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                See pricing guide
+              </Link>
+            </div>
+          ),
+        }}
+      />
       <LetsDiscuss />
+      <BookingModal isOpen={isBookingOpen} onClose={() => setIsBookingOpen(false)} />
     </>
   );
 }

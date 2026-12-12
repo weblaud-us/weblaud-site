@@ -7,6 +7,7 @@ import TheTeam from "~/components/aboutUs/theTeam";
 import { fetchOptional, resolveMediaUrl } from "~/lib/api.server";
 import { optimizeMediaUrl } from "~/lib/media";
 import type { AboutInfo, TeamMember } from "~/lib/types";
+import { COMPANY_LOCATION_COPY } from "~/lib/constants";
 
 export async function loader() {
   const [aboutInfo, team] = await Promise.all([
@@ -29,22 +30,24 @@ export function headers() {
   };
 }
 
-export function meta({}: Route.MetaArgs) {
+export function meta({ data }: Route.MetaArgs) {
+  const title = "The Engineering Team Behind Weblaud";
+  const description = COMPANY_LOCATION_COPY;
   return [
-    { title: "About Us – Weblaud LLC Software Development Company" },
+    { title },
     {
       name: "description",
       content:
-        "Weblaud LLC is a software engineering company. We build internal products and deliver core software systems to solve complex problems through code.",
+        description,
     },
     {
       property: "og:title",
-      content: "About Weblaud - Our Mission, Story & Team",
+      content: title,
     },
     {
       property: "og:description",
       content:
-        "Learn about Weblaud's mission, vision, and talented team. Discover our journey in transforming digital ideas into reality.",
+        description,
     },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://weblaud.com/aboutus" },
@@ -53,12 +56,12 @@ export function meta({}: Route.MetaArgs) {
     { name: "twitter:card", content: "summary_large_image" },
     {
       name: "twitter:title",
-      content: "About Weblaud - Our Mission, Story & Team",
+      content: title,
     },
     {
       name: "twitter:description",
       content:
-        "Learn about Weblaud's mission, vision, and talented team dedicated to digital transformation.",
+        description,
     },
     { name: "twitter:image", content: "https://weblaud.com/og-image.jpg" },
     {
@@ -67,7 +70,7 @@ export function meta({}: Route.MetaArgs) {
         "@type": "AboutPage",
         name: "About Weblaud LLC",
         description:
-          "Weblaud LLC is a software engineering company building operations platforms, AI tools, and mobile apps for global businesses.",
+          description,
         url: "https://weblaud.com/aboutus",
         mainEntity: {
           "@type": "Organization",
@@ -75,50 +78,12 @@ export function meta({}: Route.MetaArgs) {
           legalName: "Weblaud LLC",
           url: "https://weblaud.com",
           logo: "https://weblaud.com/favicon.png",
-          employee: [
-            {
-              "@type": "Person",
-              name: "Sakib Al Jaber",
-              jobTitle: "Lead Software Engineer",
-              worksFor: { "@type": "Organization", name: "Weblaud LLC" },
-            },
-            {
-              "@type": "Person",
-              name: "Manirul Islam",
-              jobTitle: "Business Development",
-              worksFor: { "@type": "Organization", name: "Weblaud LLC" },
-            },
-            {
-              "@type": "Person",
-              name: "Kazi Arif Ishtique",
-              jobTitle: "Senior Software Engineer",
-              worksFor: { "@type": "Organization", name: "Weblaud LLC" },
-            },
-            {
-              "@type": "Person",
-              name: "Shoaib Al Jayed",
-              jobTitle: "Software Engineer",
-              worksFor: { "@type": "Organization", name: "Weblaud LLC" },
-            },
-            {
-              "@type": "Person",
-              name: "Ruhul Amin",
-              jobTitle: "Full Stack Engineer",
-              worksFor: { "@type": "Organization", name: "Weblaud LLC" },
-            },
-            {
-              "@type": "Person",
-              name: "Jubayed Islam",
-              jobTitle: "Software Engineer",
-              worksFor: { "@type": "Organization", name: "Weblaud LLC" },
-            },
-            {
-              "@type": "Person",
-              name: "Shuvo Chandra",
-              jobTitle: "Software Engineer",
-              worksFor: { "@type": "Organization", name: "Weblaud LLC" },
-            },
-          ],
+          employee: data?.team.map((member) => ({
+            "@type": "Person",
+            name: member.name,
+            jobTitle: member.title,
+            worksFor: { "@type": "Organization", name: "Weblaud LLC" },
+          })),
         },
       },
     },
@@ -151,13 +116,12 @@ const AboutUs = ({ loaderData }: Route.ComponentProps) => {
   return (
     <div>
       <BannerAboutUs />
+      <TheTeam teamMembers={team} />
+      <OurTrack />
       <OurMissionAndStory
         story={aboutInfo?.story}
         mission={aboutInfo?.mission}
-        vision={aboutInfo?.vision}
       />
-      <OurTrack trackRecord={aboutInfo?.trackRecord ?? []} />
-      <TheTeam teamMembers={team} />
       <Discuss />
     </div>
   );

@@ -9,6 +9,7 @@ type ContactFields = {
   lastName: string;
   email: string;
   message: string;
+  inquiryType?: "agency";
   phone?: string;
   heardAbout?: HeardAbout;
   budget?: BudgetBand;

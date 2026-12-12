@@ -2,11 +2,14 @@ import type { LoaderFunctionArgs } from "react-router";
 import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
 import type { Career, Insight } from "~/lib/types";
-import type { BackendProject } from "~/lib/adapters/project.server";
+import { isPublishedProject, type BackendProject } from "~/lib/adapters/project.server";
 import { allLandingPages } from "~/data/landing";
 import { PRODUCTS_PATH, PRODUCTS_UPDATED_AT, productPath, products } from "~/data/products";
 import { insightImages } from "~/lib/insights.server";
 import { WHITE_LABEL_PATH } from "~/lib/constants";
+import { landingUpdatedAt } from "~/lib/landing-schema";
+import { cachedText, TEXT_CACHE_TTL_MS } from "~/lib/text-cache.server";
+import { ANSWERS_PATH, ANSWERS_UPDATED_AT, answerPath, answers } from "~/data/answers";
 
 function articleISODate(iso: string) {
   const d = new Date(iso);
@@ -25,7 +28,18 @@ function escapeXml(value: string) {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const baseUrl = publicSiteOrigin(request.url);
+  const sitemap = await cachedText(`${baseUrl}:sitemap.xml`, TEXT_CACHE_TTL_MS, () => buildSitemap(baseUrl));
 
+  return new Response(sitemap, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/xml",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+    },
+  });
+};
+
+async function buildSitemap(baseUrl: string) {
   const [projects, insights, careers] = await Promise.all([
     fetchOptional<BackendProject[]>("/projects", []),
     fetchOptional<Insight[]>("/insights", []),
@@ -37,22 +51,22 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const defaultLastmod = "2026-08-06";
 
   const staticPages = [
-    { path: "", priority: "1.0", changefreq: "weekly" },
-    { path: "/aboutus", priority: "0.8", changefreq: "monthly" },
-    { path: "/services", priority: "0.9", changefreq: "weekly" },
+    { path: "", priority: "1.0", changefreq: "weekly", lastmod: "2026-12-11" },
+    { path: "/aboutus", priority: "0.8", changefreq: "monthly", lastmod: "2026-12-11" },
+    { path: "/services", priority: "0.9", changefreq: "weekly", lastmod: "2026-12-11" },
     { path: WHITE_LABEL_PATH, priority: "0.8", changefreq: "monthly", lastmod: "2026-12-11" },
-    { path: "/projects", priority: "0.8", changefreq: "weekly" },
+    { path: "/projects", priority: "0.8", changefreq: "weekly", lastmod: "2026-12-11" },
     { path: PRODUCTS_PATH, priority: "0.8", changefreq: "monthly", lastmod: PRODUCTS_UPDATED_AT },
-    { path: "/calculator", priority: "0.9", changefreq: "weekly" },
+    { path: "/calculator", priority: "0.9", changefreq: "weekly", lastmod: "2026-12-11" },
     { path: "/audit", priority: "0.9", changefreq: "monthly" },
     { path: "/insights", priority: "0.9", changefreq: "weekly" },
     { path: "/career", priority: "0.7", changefreq: "weekly" },
-    { path: "/contact", priority: "0.7", changefreq: "yearly" },
+    { path: "/contact", priority: "0.7", changefreq: "yearly", lastmod: "2026-12-11" },
     { path: "/privacy-policy", priority: "0.3", changefreq: "yearly" },
     { path: "/terms-of-service", priority: "0.3", changefreq: "yearly" },
   ];
 
-  const projectPages = projects.map((project) => ({
+  const projectPages = projects.filter(isPublishedProject).map((project) => ({
     path: `/projects/${project.slug}`,
     priority: "0.7",
     changefreq: "monthly",
@@ -85,7 +99,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     path: page.path,
     priority: page.path === "/best-software-agency" ? "0.9" : "0.8",
     changefreq: "weekly",
+    lastmod: landingUpdatedAt(page),
   }));
+
+  // Buyer answers: every entry in app/data/answers is listed automatically.
+  const answerPages = [
+    { path: ANSWERS_PATH, priority: "0.8", changefreq: "weekly", lastmod: ANSWERS_UPDATED_AT },
+    ...answers.map((answer) => ({
+      path: answerPath(answer.slug),
+      priority: "0.8",
+      changefreq: "monthly",
+      lastmod: answer.updatedAt,
+    })),
+  ];
 
   const pages: Array<{
     path: string;
@@ -96,6 +122,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   }> = [
     ...staticPages,
     ...landingPages,
+    ...answerPages,
     ...projectPages,
     ...productPages,
     ...insightPages,
@@ -119,14 +146,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     .join("")}
 </urlset>
 `;
-
-  return new Response(sitemap, {
-    status: 200,
-    headers: {
-      "Content-Type": "application/xml",
-      "Cache-Control": "public, max-age=3600, s-maxage=86400",
-    },
-  });
-};
+  return sitemap;
+}
 
 

@@ -17,8 +17,8 @@ import { RouteErrorBoundary } from "~/components/ui/error-page";
 import type { Route } from "./+types/projects.$slug";
 import { apiFetch, resolveMediaUrl, ApiError } from "~/lib/api.server";
 import { optimizeMediaUrl } from "~/lib/media";
-import { toProject, type BackendProject } from "~/lib/adapters/project.server";
-import { COMPANY, RESULTS_DISCLOSURE } from "~/lib/constants";
+import { isPublishedProject, toProject, type BackendProject } from "~/lib/adapters/project.server";
+import { COMPANY } from "~/lib/constants";
 import {
   SiPhp,
   SiNodedotjs,
@@ -104,6 +104,9 @@ export async function loader({ params }: Route.LoaderArgs) {
     const backendProject = await apiFetch<BackendProject>(
       `/projects/slug/${params.slug}`,
     );
+    if (!isPublishedProject(backendProject)) {
+      throw new Response("Not Found", { status: 404 });
+    }
     const cover = resolveMediaUrl(backendProject.coverImage);
     const base = toProject(backendProject);
     const project = {
@@ -115,8 +118,7 @@ export async function loader({ params }: Route.LoaderArgs) {
         .filter(Boolean)
         .map((url) => optimizeMediaUrl(url, 1200)),
     };
-    // Shares of a case study should show that project, not the generic site
-    // card. 1200 px wide matches what social previews display.
+    // Use the project cover at the width used by social previews.
     const ogImage = cover ? optimizeMediaUrl(cover, 1200) : COMPANY.ogImage;
     return { project, ogImage };
   } catch (err) {
@@ -129,11 +131,17 @@ export async function loader({ params }: Route.LoaderArgs) {
 
 export function meta({ data }: Route.MetaArgs) {
   const project = data?.project;
-  if (!project) return [{ title: "Case Study Not Found - Weblaud LLC" }];
+  if (!project) return [{ title: "Project Not Found | Weblaud" }];
   const ogImage = data.ogImage;
 
   const pageUrl = `https://weblaud.com/projects/${project.slug}`;
-  const pageTitle = `${project.title} Case Study | Weblaud LLC`;
+  const pageTitle = `${project.title} | ${project.publicationLabel} | Weblaud LLC`;
+  const illustrative = project.publicationStatus === "illustrative";
+  const articleBody = [
+    project.problem && `Challenge: ${project.problem}`,
+    project.solution && `${illustrative ? "Proposed design" : "Solution"}: ${project.solution}`,
+    project.businessImpact && `${illustrative ? "What to measure" : "Business impact"}: ${project.businessImpact}`,
+  ].filter(Boolean).join(" ");
 
   return [
     { title: pageTitle },
@@ -171,7 +179,7 @@ export function meta({ data }: Route.MetaArgs) {
         },
         proficiencyLevel: "Expert",
         dependencies: project.techStack.join(", "),
-        articleBody: `Challenge: ${project.problem} Solution: ${project.solution} Impact: ${project.businessImpact}`,
+        articleBody,
       },
     },
     {
@@ -208,10 +216,10 @@ export function ErrorBoundary() {
   return (
     <RouteErrorBoundary
       notFound={{
-        badge: "Case study not found",
-        title: "We couldn't find that case study.",
+        badge: "Project not found",
+        title: "We couldn't find that project.",
         description:
-          "The project you're looking for doesn't exist or may have been unpublished. Browse the work we've shipped instead.",
+          "Browse the software projects and design examples in our portfolio.",
         primaryAction: { label: "Back to Projects", to: "/projects" },
         suggestions: [
           { label: "Our Services", to: "/services" },
@@ -223,14 +231,14 @@ export function ErrorBoundary() {
   );
 }
 
-export default function CaseStudy({ loaderData }: Route.ComponentProps) {
+export default function ProjectDetail({ loaderData }: Route.ComponentProps) {
   const { project } = loaderData;
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [project.slug]);
 
-  const primaryTech = project.techStack?.[0] || "Architecture";
+  const illustrative = project.publicationStatus === "illustrative";
 
   const morphingTabItems: MorphingTabsItem[] = [
     ...(project.problem
@@ -258,7 +266,7 @@ export default function CaseStudy({ loaderData }: Route.ComponentProps) {
       ? [
           {
             id: "solution",
-            label: "The Solution",
+            label: illustrative ? "Proposed design" : "The solution",
             icon: <FiZap className="w-4 h-4 text-primary" />,
             content: (
               <div className="space-y-3.5">
@@ -290,8 +298,8 @@ export default function CaseStudy({ loaderData }: Route.ComponentProps) {
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <SectionBadge
             icon={<FiLayers className="w-3.5 h-3.5" />}
-            text={primaryTech}
-            badgeLabel="Case Study"
+            text={project.publicationLabel}
+            badgeLabel={project.techStack[0]}
             color="#0a84ff"
           />
 
@@ -333,19 +341,13 @@ export default function CaseStudy({ loaderData }: Route.ComponentProps) {
           </div>
         </header>
 
-        {/* Direct Business Impact Callout */}
         {project.businessImpact && (
           <section className="bg-gradient-to-r from-primary/15 via-blue-900/10 to-transparent border-l-4 border-primary p-6 sm:p-8 rounded-r-2xl sm:rounded-r-3xl shadow-xl space-y-2">
             <h2 className="text-xs uppercase font-barlow font-bold tracking-widest text-primary mb-1">
-              Direct Business Impact
+              {illustrative ? "What we would measure" : "Business impact"}
             </h2>
             <p className="text-white font-barlow text-base sm:text-lg md:text-xl leading-relaxed font-medium">
-              "{project.businessImpact}"
-            </p>
-            {/* Required wherever these representative figures appear — see
-                RESULTS_DISCLOSURE in lib/constants. */}
-            <p className="pt-2 text-xs text-gray-400 font-barlow leading-relaxed">
-              {RESULTS_DISCLOSURE}
+              {project.businessImpact}
             </p>
           </section>
         )}
@@ -366,7 +368,7 @@ export default function CaseStudy({ loaderData }: Route.ComponentProps) {
         {project.detailImages.length > 0 && (
           <section className="space-y-4">
             <h2 className="text-base sm:text-lg md:text-xl font-bold font-barlow text-white tracking-tight">
-              Inside the build
+              {illustrative ? "Example screens" : "Inside the build"}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               {project.detailImages.map((src, i) => (
@@ -396,7 +398,7 @@ export default function CaseStudy({ loaderData }: Route.ComponentProps) {
               <div className="flex items-center gap-2.5">
                 <FiTarget className="w-4 h-4 text-primary shrink-0" />
                 <h2 className="text-base sm:text-lg md:text-xl font-bold font-barlow text-white tracking-tight">
-                  Key Deliverables & Milestones
+                  {illustrative ? "Proposed features" : "What we delivered"}
                 </h2>
               </div>
               <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary font-medium">

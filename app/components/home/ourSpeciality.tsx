@@ -1,32 +1,27 @@
 import {
   Layers,
   GitBranch,
-  TrendingUp,
   CalendarCheck,
   LayoutDashboard,
-  Smartphone,
   Boxes,
-  Server,
-  Globe,
-  Bot,
-  ShieldCheck,
-  CloudCog,
-  Activity,
   Users,
   Workflow,
-  RefreshCw,
-  Cpu,
+  ClipboardCheck,
+  Link2,
+  ListChecks,
+  Network,
+  ShieldCheck,
+  FileText,
   CheckCircle2,
   type LucideIcon,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useScrollSteps } from "~/hooks/useScrollSteps";
 import AnimatedGridBg from "../ui/animated-grid-bg";
 import VerticalTabs from "../ui/vertical-tabs";
 import { HomeSectionHeading } from "./homeSectionHeading";
-import { useBlurAnimation } from "~/hooks/useBlurAnimation";
-import { useScrollSteps } from "~/hooks/useScrollSteps";
-import { getBlurAnimationClasses } from "~/lib/animations";
 import { processArt } from "./processIllustrations";
+import { useSafeReducedMotion } from "./heroMotion";
 
 interface FeatureItem {
   name: string;
@@ -35,6 +30,7 @@ interface FeatureItem {
 
 interface TabContent {
   id: number;
+  label: string;
   title: string;
   description: string;
   features: FeatureItem[];
@@ -44,93 +40,82 @@ interface TabContent {
 const tabsData: TabContent[] = [
   {
     id: 1,
-    title: "STRATEGY",
+    label: "Pick the job",
+    title: "Pick the first job to fix",
     description:
-      "We audit your operational bottlenecks and product goals to map out a high-ROI technical roadmap. You get clear data schemas, model selections, and fixed-scope sprint milestones before a single line of code is written.",
+      "Show us how the work gets done today. We’ll agree what a useful first release should do.",
     features: [
-      { name: "AI & system architecture design", icon: Layers },
-      { name: "Operational workflow & ROI mapping", icon: GitBranch },
-      { name: "LLM cost, latency & security scoping", icon: TrendingUp },
-      { name: "Fixed-scope milestone planning", icon: CalendarCheck },
+      { name: "Current workflow", icon: Workflow },
+      { name: "Tools and data involved", icon: Link2 },
+      { name: "Where work gets held up", icon: Network },
+      { name: "Goal for the first release", icon: Layers },
     ],
     color: "#0a84ff",
   },
   {
     id: 2,
-    title: "DESIGN",
+    label: "Approve scope",
+    title: "Approve the scope and fee",
     description:
-      "Complex AI and operational tools only succeed when people love using them. We design interactive Figma prototypes, design systems, and frictionless user journeys across dark and light themes.",
+      "Get a written proposal with deliverables, milestones, what we need from you, and how you’ll decide the work is ready.",
     features: [
-      { name: "Interactive Figma UI/UX prototypes", icon: LayoutDashboard },
-      { name: "Component-driven design systems", icon: Boxes },
-      { name: "Human-in-the-loop AI review flows", icon: Users },
-      { name: "Mobile-first & accessible layouts", icon: Smartphone },
+      { name: "Scope and deliverables", icon: Boxes },
+      { name: "Fixed fee and milestones", icon: CalendarCheck },
+      { name: "Access and dependencies", icon: Link2 },
+      { name: "Acceptance criteria", icon: ListChecks },
     ],
     color: "#ff7a00",
   },
   {
     id: 3,
-    title: "DEVELOPMENT",
+    label: "Review the build",
+    title: "Review working software",
     description:
-      "Our senior engineers build your frontend, backend APIs, database schemas, and AI pipelines in parallel. You review working software in staging every week with full visibility into progress.",
+      "See it at agreed checkpoints. Test it with the people who will use it. If the scope changes, approve the revised fee and dates before the extra work begins.",
     features: [
-      { name: "Type-safe Next.js, NestJS & FastAPI codebases", icon: Server },
-      { name: "Custom LLM, RAG, Voice & Vision integration", icon: Bot },
-      { name: "PostgreSQL relational & vector data modeling", icon: Globe },
-      { name: "Automated CI/CD & staging deployments", icon: Workflow },
+      { name: "Demos at agreed checkpoints", icon: LayoutDashboard },
+      { name: "Review with the people using it", icon: Users },
+      { name: "Test integrations and exceptions", icon: ShieldCheck },
+      { name: "Approve any scope changes", icon: ClipboardCheck },
     ],
     color: "#00f5d4",
   },
   {
     id: 4,
-    title: "MAINTAIN",
+    label: "Launch and hand over",
+    title: "Launch and take handover",
     description:
-      "We test far beyond the happy path—benchmarking API throughput, database queries, and AI hallucination guardrails so your platform performs reliably under real production load.",
+      "Get the custom source code, deployment instructions, and the agreed handover. If you want ongoing support, we’ll scope it separately.",
     features: [
-      { name: "AI output evaluations & confidence checks", icon: ShieldCheck },
-      { name: "Real-time error & uptime monitoring", icon: Activity },
-      { name: "Automated database backups & security patching", icon: CloudCog },
-      { name: "SLA-backed post-launch engineering", icon: Users },
+      { name: "Custom source code", icon: GitBranch },
+      { name: "Deployment instructions", icon: FileText },
+      { name: "Agreed account access", icon: Link2 },
+      { name: "Optional maintenance and monitoring", icon: Workflow },
     ],
     color: "#22c55e",
   },
-  {
-    id: 5,
-    title: "SCALE",
-    description:
-      "Launch with zero lock-in. You own 100% of the source code, infrastructure, and custom prompts from day one, with optional sprint capacity whenever you are ready to ship new features.",
-    features: [
-      { name: "Complete GitHub & cloud handover", icon: GitBranch },
-      { name: "Multi-tenant & high-concurrency scaling", icon: Cpu },
-      { name: "Fine-tuning & API cost optimization", icon: RefreshCw },
-      { name: "On-demand feature expansion sprints", icon: Boxes },
-    ],
-    color: "#a855f7",
-  },
 ];
 
+const tabs = tabsData.map(({ id, label, color }) => ({ id, title: label, color }));
+
 const OurSpeciality = () => {
-  // On desktop the section pins and scrolling walks Strategy → Scale.
   const { trackRef, index, goTo } = useScrollSteps<HTMLElement>(tabsData.length);
-  const activeTab = tabsData[index].id;
-  const [containerRef, isVisible] = useBlurAnimation<HTMLDivElement>();
+  const reduce = useSafeReducedMotion();
 
   const activeContent = tabsData[index];
   const ActiveArt = processArt[activeContent.id];
 
-  const handleTabChange = (id: number) => {
-    if (id === activeTab) return;
-    goTo(tabsData.findIndex((t) => t.id === id));
+  const selectStep = (id: number | string) => {
+    const next = tabsData.findIndex((tab) => tab.id === id);
+    if (next >= 0 && next !== index) goTo(next);
   };
 
   return (
-    // Pinned: a 100svh + 5 × 40svh track (see useScrollSteps) with a sticky
-    // panel. overflow-clip, not overflow-hidden: a hidden overflow makes the
-    // section a scroll container and the panel would never stick.
     <section
       ref={trackRef}
       id="process"
-      className="relative scroll-mt-24 bg-black text-white py-16 sm:py-20 md:py-24 px-4 md:px-6 overflow-clip pin:h-[300svh] pin:py-0"
+      aria-labelledby="process-title"
+      className="relative scroll-mt-24 overflow-clip bg-black px-4 py-12 text-white sm:py-16 md:px-6 pin:h-[260svh] pin:py-0"
     >
       <div className="relative pin:sticky pin:top-0 pin:flex pin:h-svh pin:flex-col pin:justify-center pin:pt-20 pin:pb-8 pin-compact:pb-3">
         {/* Ambient section glow */}
@@ -143,23 +128,22 @@ const OurSpeciality = () => {
 
         <div className="max-w-7xl mx-auto w-full relative z-10">
           <HomeSectionHeading
-            eyebrow="Full-Cycle Execution"
-            title="How We Turn Bottlenecks Into Production Systems"
-            pinned
+            eyebrow="Process"
+            title="How your project goes from brief to launch"
+            titleId="process-title"
+            className="mb-7 md:mb-9 pin-compact:mb-5 pin-compact:[&>div]:mb-3 pin-compact:[&_h2]:max-w-none pin-compact:[&_h2]:text-4xl"
           />
 
           {/* Main Content Row */}
-          <div
-            ref={containerRef}
-            className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-center w-full"
-          >
+          <div className="flex w-full flex-col items-start gap-6 lg:flex-row lg:items-center lg:gap-8">
             {/* Left: Vertical Tabs */}
             <div className="w-full lg:w-auto lg:shrink-0">
               <VerticalTabs
-                tabs={tabsData}
-                activeTab={activeTab}
-                onTabChange={(id) => handleTabChange(id as number)}
-                className={`pin-compact:gap-1.5 ${getBlurAnimationClasses(isVisible)}`}
+                tabs={tabs}
+                activeTab={activeContent.id}
+                onTabChange={selectStep}
+                className="pin-compact:gap-1.5"
+                showTitleOnMobile
               />
             </div>
 
@@ -193,11 +177,11 @@ const OurSpeciality = () => {
                 />
 
                 {/* Framer Motion animated card content with smooth GPU transitions */}
-                <div className="relative z-10 p-6 md:p-8 lg:p-9 min-h-[420px] md:min-h-[400px] pin-compact:p-6 pin-compact:min-h-0 flex flex-col justify-center overflow-hidden">
+                <div className="relative z-10 flex min-h-[340px] flex-col justify-center overflow-hidden p-5 sm:p-6 md:min-h-[380px] md:p-8 pin-compact:min-h-0 pin-compact:p-5">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={activeContent.id}
-                      initial={{
+                      initial={reduce ? false : {
                         opacity: 0,
                         y: 8,
                       }}
@@ -205,29 +189,29 @@ const OurSpeciality = () => {
                         opacity: 1,
                         y: 0,
                         transition: {
-                          duration: 0.28,
+                          duration: reduce ? 0 : 0.28,
                           ease: [0.16, 1, 0.3, 1],
                         },
                       }}
                       exit={{
                         opacity: 0,
-                        y: -8,
+                        y: reduce ? 0 : -8,
                         transition: {
-                          duration: 0.16,
+                          duration: reduce ? 0 : 0.16,
                           ease: [0.16, 1, 0.3, 1],
                         },
                       }}
                       className="w-full flex flex-col justify-center transform-gpu"
                     >
                       {/* Title + Description */}
-                      <div className="mb-5 md:mb-6 pin-compact:mb-4">
+                      <div className="mb-5 pin-compact:mb-4">
                         <h3
-                          className="font-barlow font-bold text-xl md:text-2xl pin-compact:text-xl mb-2 transition-colors duration-300 tracking-wide"
+                          className="mb-2 font-barlow text-xl font-bold tracking-wide transition-colors duration-300 md:text-2xl pin-compact:text-xl"
                           style={{ color: activeContent.color }}
                         >
                           {activeContent.title}
                         </h3>
-                        <p className="text-gray-300/90 text-sm md:text-base pin-compact:text-sm leading-relaxed max-w-2xl font-normal">
+                        <p className="max-w-2xl text-sm font-normal leading-relaxed text-gray-300/90 md:text-base pin-compact:text-sm">
                           {activeContent.description}
                         </p>
                       </div>
@@ -240,7 +224,7 @@ const OurSpeciality = () => {
                             return (
                               <div
                                 key={feature.name}
-                                className="feature-card group relative flex items-center justify-between gap-3.5 py-3 pin-compact:py-2 px-4 rounded-xl md:rounded-2xl border border-white/[0.1] bg-white/[0.06] hover:bg-white/[0.1] transition-all duration-300 cursor-default select-none overflow-hidden hover:-translate-y-[1px] shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
+                                className="feature-card group relative flex cursor-default select-none items-center justify-between gap-3.5 overflow-hidden rounded-xl border border-white/[0.1] bg-white/[0.06] px-3 py-2 shadow-[0_4px_20px_rgba(0,0,0,0.3)] transition-colors duration-300 hover:bg-white/[0.1] md:rounded-2xl md:px-4"
                                 style={
                                   {
                                     "--active-color": activeContent.color,
@@ -259,7 +243,7 @@ const OurSpeciality = () => {
                                   >
                                     <Icon className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
                                   </div>
-                                  <span className="text-gray-100 text-sm font-medium group-hover:text-white transition-colors duration-300 truncate">
+                                  <span className="text-gray-100 text-sm font-medium group-hover:text-white transition-colors duration-300">
                                     {feature.name}
                                   </span>
                                 </div>
@@ -279,7 +263,7 @@ const OurSpeciality = () => {
                         </div>
 
                         <div className="hidden md:flex items-center justify-center">
-                          <div className="relative w-full max-w-[320px] pin-compact:max-w-[230px] mx-auto transform-gpu">
+                          <div className="relative mx-auto w-full max-w-[280px] transform-gpu pin-compact:max-w-[230px]">
                             <div
                               className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full opacity-20 pointer-events-none bg-[radial-gradient(circle,currentColor_0%,transparent_70%)]"
                               style={{ color: activeContent.color }}
@@ -294,29 +278,6 @@ const OurSpeciality = () => {
                   </AnimatePresence>
                 </div>
 
-                {/* Mobile Pagination */}
-                <div className="flex justify-center gap-2 pb-6 lg:hidden">
-                  {tabsData.map((tab) => (
-                    <button
-                      key={tab.id}
-                      onClick={() => handleTabChange(tab.id)}
-                      className={`h-2 rounded-full transition-all duration-500 cursor-pointer ${
-                        activeTab === tab.id
-                          ? "w-7"
-                          : "bg-white/20 hover:bg-white/40 w-2.5"
-                      }`}
-                      style={
-                        activeTab === tab.id
-                          ? {
-                              backgroundColor: tab.color,
-                              boxShadow: `0 0 10px ${tab.color}`,
-                            }
-                          : {}
-                      }
-                      aria-label={`Go to ${tab.title}`}
-                    />
-                  ))}
-                </div>
               </div>
             </div>
           </div>

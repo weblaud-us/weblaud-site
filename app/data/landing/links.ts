@@ -13,19 +13,24 @@ export interface LandingLink {
   group: LandingLinkGroup;
 }
 
+export const AI_WORKFLOW_AUTOMATION_PATH = "/solutions/ai-workflow-automation";
+export const AI_VOICE_RECEPTIONISTS_PATH = "/solutions/ai-voice-receptionists";
+
 export const LANDING_LINKS: LandingLink[] = [
+  { path: AI_WORKFLOW_AUTOMATION_PATH, label: "AI workflow automation", group: "solutions" },
+  { path: AI_VOICE_RECEPTIONISTS_PATH, label: "AI receptionists", group: "solutions" },
   { path: "/solutions/saas-mvp", label: "SaaS MVP development", group: "solutions" },
   { path: "/solutions/operations-software", label: "Operations software", group: "solutions" },
   { path: "/solutions/mobile-apps", label: "Mobile app development", group: "solutions" },
-  { path: "/solutions/ai-integration", label: "AI & LLM integration", group: "solutions" },
-  { path: "/solutions/realtime-infrastructure", label: "Real-time infrastructure", group: "solutions" },
-  { path: "/vs/in-house-engineers", label: "vs In-House Engineers", group: "vs" },
-  { path: "/vs/traditional-agencies", label: "vs Traditional Agencies", group: "vs" },
-  { path: "/vs/offshore-developers", label: "vs Offshore Developers", group: "vs" },
-  { path: "/vs/freelancers", label: "vs Freelancers", group: "vs" },
-  { path: "/vs/no-code", label: "Custom Software vs No-Code", group: "vs" },
+  { path: "/solutions/ai-integration", label: "AI knowledge assistants", group: "solutions" },
+  { path: "/solutions/realtime-infrastructure", label: "Real-time software", group: "solutions" },
+  { path: "/vs/in-house-engineers", label: "Hiring in-house", group: "vs" },
+  { path: "/vs/traditional-agencies", label: "Choosing a delivery partner", group: "vs" },
+  { path: "/vs/offshore-developers", label: "Evaluating remote teams", group: "vs" },
+  { path: "/vs/freelancers", label: "Hiring a freelancer", group: "vs" },
+  { path: "/vs/no-code", label: "Custom software or no-code", group: "vs" },
   { path: "/best-software-agency", label: "Choosing a software agency", group: "guide" },
-  { path: "/software-development-cost", label: "Pricing & cost guide", group: "guide" },
+  { path: "/software-development-cost", label: "Project pricing", group: "guide" },
   { path: "/for-startups", label: "For startups", group: "guide" },
 ];
 

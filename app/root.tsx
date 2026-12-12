@@ -26,7 +26,9 @@ import "@fontsource-variable/archivo/wght.css";
 import barlowBoldLatin from "@fontsource/barlow/files/barlow-latin-700-normal.woff2?url";
 
 import type { Route } from "./+types/root";
-import { TIMELINE, COMPANY } from "./lib/constants";
+import { COMPANY } from "./lib/constants";
+import { buildSiteJsonLd } from "./lib/site-schema";
+import { agentViewMiddleware } from "./lib/agent-view/middleware.server";
 import { DEFAULT_THEME, themeBootstrapScript } from "./lib/theme";
 import Footer from "./components/ui/footer";
 import "./app.css";
@@ -44,6 +46,13 @@ import type { ContactInfo } from "./lib/types";
 const IntroLoader = lazy(() => import("./components/ui/introLoader"));
 
 const GA_MEASUREMENT_ID = "G-16QLSZ8K04";
+
+/**
+ * Serves Markdown and zero-JS HTML views of content pages to AI agents
+ * (.md URLs, Accept: text/markdown, AI crawler user agents and the
+ * agents.weblaud.com mirror), and logs crawler visits. See lib/agent-view.
+ */
+export const middleware: Route.MiddlewareFunction[] = [agentViewMiddleware];
 
 export async function loader({ request }: Route.LoaderArgs) {
   const contactInfo = await fetchOptional<ContactInfo | null>("/contact-info", null);
@@ -99,7 +108,7 @@ export const meta: Route.MetaFunction = () => {
     {
       name: "description",
       content:
-        "Weblaud LLC is a software company and innovation lab building the future of digital products and providing premium engineering services for global businesses.",
+        "Weblaud builds AI workflows, receptionists, operations software, and web and mobile apps. Agree on a fixed fee and work directly with senior engineers.",
     },
     { property: "og:site_name", content: COMPANY.name },
     { property: "og:locale", content: "en_US" },
@@ -108,10 +117,6 @@ export const meta: Route.MetaFunction = () => {
     { name: "twitter:site", content: COMPANY.twitterHandle },
     { name: "twitter:image", content: COMPANY.ogImage },
     { name: "theme-color", content: "#000000" },
-    { name: "geo.region", content: "US-WY" },
-    { name: "geo.placename", content: "Cheyenne" },
-    { name: "geo.position", content: "41.1400;-104.8202" },
-    { name: "ICBM", content: "41.1400, -104.8202" },
   ];
 };
 
@@ -129,92 +134,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (analyticsAllowed(needsConsent, consent)) captureFirstTouch();
   }, [needsConsent, consent]);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": ["Organization", "ProfessionalService"],
-    // Referenced by product pages (creator/publisher) so crawlers link
-    // LaudLine, LaudeAI and future products to this entity.
-    "@id": `${COMPANY.url}/#organization`,
-    name: COMPANY.name,
-    legalName: COMPANY.legalName,
-    url: COMPANY.url,
-    logo: COMPANY.logo,
-    image: COMPANY.ogImage,
-    description:
-      "Weblaud LLC is a software company and innovation lab building digital products, operations platforms, AI tools, and mobile apps for global businesses.",
-    priceRange: "$$",
-    knowsAbout: [
-      "Software Engineering",
-      "Web Development",
-      "Mobile Application Development",
-      "AI Integration & Machine Learning",
-      "Cloud Infrastructure & DevOps",
-      "Enterprise Operations Platforms",
-    ],
-    sameAs: COMPANY.sameAs,
-    contactPoint: [
-      {
-        "@type": "ContactPoint",
-        telephone: COMPANY.phone,
-        contactType: "customer service",
-        email: COMPANY.email,
-        availableLanguage: ["English"],
-      },
-    ],
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: COMPANY.address.streetAddress,
-      addressLocality: COMPANY.address.addressLocality,
-      addressRegion: COMPANY.address.addressRegion,
-      postalCode: COMPANY.address.postalCode,
-      addressCountry: COMPANY.address.addressCountry,
-    },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: COMPANY.geo.latitude,
-      longitude: COMPANY.geo.longitude,
-    },
-    areaServed: COMPANY.areaServed,
-    employee: [
-      { "@type": "Person", name: "Sakib Al Jaber", jobTitle: "Lead Software Engineer" },
-      { "@type": "Person", name: "Manirul Islam", jobTitle: "Business Development" },
-      { "@type": "Person", name: "Kazi Arif Ishtique", jobTitle: "Senior Software Engineer" },
-      { "@type": "Person", name: "Shoaib Al Jayed", jobTitle: "Software Engineer" },
-      { "@type": "Person", name: "Ruhul Amin", jobTitle: "Full Stack Engineer" },
-      { "@type": "Person", name: "Jubayed Islam", jobTitle: "Software Engineer" },
-      { "@type": "Person", name: "Shuvo Chandra", jobTitle: "Software Engineer" },
-    ],
-    hasOfferCatalog: {
-      "@type": "OfferCatalog",
-      name: "Software Engineering Services",
-      itemListElement: [
-        {
-          "@type": "Offer",
-          itemOffered: {
-            "@type": "Service",
-            name: "Operations Platforms Development",
-            description: `Custom admin portals, internal tools, and operational workflows built in ${TIMELINE.rangeShort}.`,
-          },
-        },
-        {
-          "@type": "Offer",
-          itemOffered: {
-            "@type": "Service",
-            name: "Web & Mobile App Development",
-            description: "High-performance cross-platform mobile apps and modern web applications.",
-          },
-        },
-        {
-          "@type": "Offer",
-          itemOffered: {
-            "@type": "Service",
-            name: "AI & Machine Learning Integration",
-            description: "Custom AI models, RAG pipelines, predictive analytics, and automated decision engines.",
-          },
-        },
-      ],
-    },
-  };
+  // Organization + WebSite. Product, answer and landing pages reference the
+  // Organization's @id, so crawlers link everything to this one entity.
+  const jsonLd = buildSiteJsonLd();
 
   return (
     // suppressHydrationWarning: themeBootstrapScript sets data-theme before

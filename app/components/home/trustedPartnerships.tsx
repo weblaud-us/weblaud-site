@@ -310,8 +310,8 @@ const TrustedPartnerships = () => {
       <div id="stack" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 scroll-mt-24">
         <HomeSectionHeading
           eyebrow="Modern AI & Cloud Infrastructure"
-          title="Platforms & Models We Engineer With"
-          subtitle="We pair frontier AI models and voice synthesis engines with type-safe, enterprise-grade backend and cloud infrastructure—no legacy stacks, no vendor lock-in."
+          title="Tools we build with"
+          subtitle="These are some of the tools we use to connect models, voice services and application data. The choice depends on the workflow and the systems already in place."
           className="mb-8 sm:mb-10 md:mb-12"
         />
       </div>

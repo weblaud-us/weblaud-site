@@ -2,6 +2,8 @@
 // in place as a fallback reference) so the API integration doesn't touch them.
 
 export interface Project {
+  publicationStatus: "verified" | "illustrative" | "draft";
+  publicationLabel: "Illustrative architecture" | "Verified client work" | "Project overview";
   id: string;
   slug: string;
   title: string;
@@ -427,12 +429,82 @@ export interface LandingPageConfig {
   featureCards?: LandingFeatureCard[];
   /** Optional inline CTA button rendered above the RAG box (e.g. cost -> calculator). */
   ctaLink?: { label: string; to: string };
+  secondaryCtaLink?: { label: string; to: string };
   faqs: LandingFaq[];
   breadcrumbName: string;
   /** Plain-text answer embedded in the Article JSON-LD articleBody. */
   articleBody: string;
   /** schema.org article type; defaults to "TechArticle". */
   articleType?: "TechArticle" | "Article";
+  /**
+   * ISO date the copy was last reviewed. Feeds the visible "Updated" line,
+   * the Article dateModified and the sitemap lastmod. Pages without one use
+   * LANDING_UPDATED_AT (lib/landing-schema.ts).
+   */
+  updatedAt?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Buyer answers (/answers): one buyer question per page, written so an answer
+// engine can quote it. app/data/answers/README.md has the formula and the
+// copy rules; app/data/answers/answers.test.ts enforces them.
+// ---------------------------------------------------------------------------
+
+/** The three core offerings every answer belongs to (app/data/offerings.ts). */
+export type CoreOffering = "ai-voice-receptionists" | "custom-web-engineering" | "ai-workflow-automation";
+
+export type BuyerAnswerPricing =
+  | {
+      /** Range and turnaround from the project estimator, at the standard pace. */
+      kind: "estimate";
+      /** Calculator ids (lib/calculator-defaults.ts) describing a typical first release. */
+      selection: { projectTypeId: string; featureIds: string[] };
+      /** What the range assumes. Shown under the price. */
+      note: string;
+    }
+  | {
+      /** Published plans of a Weblaud product (data/products.ts). */
+      kind: "product";
+      productSlug: string;
+      note: string;
+      /** How the product starts, shown under the trial length. */
+      turnaroundNote: string;
+    };
+
+export interface BuyerAnswerReviewer {
+  name: string;
+  jobTitle: string;
+}
+
+export interface BuyerAnswer {
+  slug: string;
+  /** The buyer's question, phrased the way they would ask an assistant. */
+  question: string;
+  /** Affirmative headline: starts "Yes, " and ends "Here is how." */
+  headline: string;
+  /** Rendered as "For: {role} {situation}." */
+  persona: { role: string; situation: string };
+  /** The direct answer. Starts "Yes." and names Weblaud, so it reads correctly when quoted alone. */
+  summary: string;
+  /** What gets built, for generated copy: "How much does {topic} cost?" */
+  topic: string;
+  offering: CoreOffering;
+  /** The service page this answer belongs to. Its page links back here. */
+  servicePath: string;
+  scope: { summary: string; included: string[]; excluded: string[] };
+  pricing: BuyerAnswerPricing;
+  /** "Here is how": the steps from first call to handover. */
+  steps: { title: string; body: string }[];
+  deliverables: string[];
+  faqs: LandingFaq[];
+  /** Things Weblaud built and runs that show the same work. */
+  proof?: { label: string; path: string; body: string }[];
+  /** ISO date the answer was last reviewed. */
+  updatedAt: string;
+  /** Defaults to DEFAULT_REVIEWER (data/answers/index.ts). */
+  reviewer?: BuyerAnswerReviewer;
+  metaTitle: string;
+  metaDescription: string;
 }
 
 /** "spam": caught by the backend content filter — kept for review, never emailed. */

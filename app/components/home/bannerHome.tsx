@@ -4,23 +4,27 @@ import { motion, useInView, useMotionTemplate, useScroll, useTransform } from "f
 import { ArrowUpRight } from "lucide-react";
 import { TIMELINE } from "~/lib/constants";
 import { cn } from "~/lib/utils";
-import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
+import { LazyBookingModal as BookingModal } from "../ui/lazy-booking-modal";
 import HeroCoreDiagram from "./heroCoreDiagram";
 import { ArrowBubble, Magnetic, useHeroPointer, useSafeReducedMotion } from "./heroMotion";
 
 // Short enough that each line holds at lg; the last line carries the gradient.
-const HEADLINE_LINES = ["Stop Running Your", "Business on Manual", "Work. Run It on"];
-const HEADLINE_ACCENT = "Custom AI & Software.";
-const STACK_LINE = ["OpenAI", "Anthropic", "ElevenLabs", "React", "Next.js", "NestJS", "FastAPI", "Flutter", "PostgreSQL"];
-/** How often the diagram (and stack line) moves its highlight on. */
+const HEADLINE_LINES = ["Cut the work", "your team"];
+const HEADLINE_ACCENT = "does by hand.";
+const PROJECT_DETAILS = [
+  "Fixed fee for an agreed scope",
+  `Typical delivery in ${TIMELINE.rangeShort}`,
+  "You own the custom work",
+];
+/** How often the diagram and project details advance their highlights. */
 const CYCLE_MS = 2800;
 
 /** CSS entrance (never a Framer initial state: the h1 is the LCP element). */
 const rise = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
 
 const BannerHome = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
   const reduce = useSafeReducedMotion();
   const inView = useInView(sectionRef, { amount: 0.15 });
   const live = inView && !reduce;
@@ -37,12 +41,12 @@ const BannerHome = () => {
   const copyOpacity = useTransform(scrollYProgress, [0, 0.8], [1, reduce ? 1 : 0.35]);
 
   const [tick, setTick] = useState(0);
+  const detailIndex = tick % PROJECT_DETAILS.length;
   useEffect(() => {
     if (!live) return;
     const id = window.setInterval(() => setTick((n) => n + 1), CYCLE_MS);
     return () => window.clearInterval(id);
   }, [live]);
-  const stackIndex = tick % STACK_LINE.length;
 
   return (
     <section
@@ -83,7 +87,7 @@ const BannerHome = () => {
                 )}
                 <span className="relative size-1.5 rounded-full bg-primary" />
               </span>
-              <span>AI-First Software Engineering · {TIMELINE.min}–{TIMELINE.max} Week Sprints</span>
+              <span>AI-first software engineering</span>
               {live && (
                 <motion.span
                   aria-hidden="true"
@@ -98,7 +102,7 @@ const BannerHome = () => {
             <h1 className="font-barlow text-[2.1rem] sm:text-5xl lg:text-[3.4rem] xl:text-6xl font-bold leading-[1.04] tracking-tight">
               {HEADLINE_LINES.map((line, i) => (
                 <span key={line} className="wl-hero-rise block" style={rise(60 + i * 70)}>
-                  {line}
+                  {line}{" "}
                 </span>
               ))}
               <span className="wl-hero-rise block" style={rise(270)}>
@@ -116,19 +120,17 @@ const BannerHome = () => {
               className="wl-hero-rise max-w-xl text-[15px] sm:text-base md:text-lg text-gray-300/90 leading-relaxed"
               style={rise(360)}
             >
-              We build production AI workflows, 24/7 voice and RAG agents, custom operations platforms, and full-stack
-              web &amp; mobile apps for high-growth teams. Fixed-scope sprints shipped in {TIMELINE.range} with 100% IP
-              ownership.
+              We build AI receptionists, workflow automation, and custom software for growing teams. Give us a problem like missed calls, repeat data entry, or approvals stuck in email. We’ll scope a first release with you.
             </p>
 
             <div className="wl-hero-rise flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap" style={rise(440)}>
               <Magnetic enabled={!reduce}>
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(true)}
+                  onClick={() => setIsBookingOpen(true)}
                   className="inline-flex flex-1 min-h-13 cursor-pointer items-center justify-between gap-4 rounded-full bg-primary-solid hover:bg-primary-solid-hover py-1.5 pl-6 pr-1.5 font-barlow text-sm font-semibold text-white shadow-[0_4px_20px_rgba(10,132,255,0.35)] hover:shadow-[0_6px_32px_rgba(10,132,255,0.55)] transition-[background-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  Book a Discovery Call
+                  Discuss your project
                   <ArrowBubble className="flex size-10 items-center justify-center rounded-full bg-white text-primary-solid">
                     <ArrowUpRight className="size-4" />
                   </ArrowBubble>
@@ -139,7 +141,7 @@ const BannerHome = () => {
                   to="/calculator"
                   className="inline-flex flex-1 min-h-13 items-center justify-between gap-4 rounded-full border border-white/15 bg-white/[0.04] hover:border-white/30 hover:bg-white/[0.08] py-1.5 pl-6 pr-1.5 font-barlow text-sm font-semibold text-white transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  Get a 2-Min Estimate
+                  Get a budget estimate
                   <ArrowBubble className="flex size-10 items-center justify-center rounded-full bg-white/[0.08] text-white">
                     <ArrowUpRight className="size-4" />
                   </ArrowBubble>
@@ -147,22 +149,17 @@ const BannerHome = () => {
               </Magnetic>
             </div>
 
-            <p className="wl-hero-rise pt-2 font-mono text-[11px] sm:text-xs text-gray-400 leading-relaxed" style={rise(520)}>
-              {STACK_LINE.map((name, i) => (
-                <span key={name}>
-                  {i > 0 && <span aria-hidden="true"> · </span>}
-                  <span
-                    className={cn(
-                      "relative inline-block transition-colors duration-500",
-                      live && i === stackIndex && "text-primary",
-                    )}
-                  >
-                    {name}
-                    {live && i === stackIndex && (
+            <p className="wl-hero-rise pt-2 font-mono text-[11px] leading-relaxed text-gray-300 sm:text-xs" style={rise(520)}>
+              {PROJECT_DETAILS.map((detail, index) => (
+                <span key={detail}>
+                  {index > 0 && <span aria-hidden="true"> · </span>}
+                  <span className={cn("relative inline-block transition-colors duration-500", live && index === detailIndex && "text-primary")}>
+                    {detail}
+                    {live && index === detailIndex && (
                       <motion.span
-                        layoutId="hero-stack-highlight"
+                        layoutId="hero-project-detail"
                         aria-hidden="true"
-                        className="absolute -bottom-0.5 left-0 right-0 h-px rounded-full bg-primary"
+                        className="absolute -bottom-0.5 inset-x-0 h-px rounded-full bg-primary"
                         transition={{ type: "spring", stiffness: 260, damping: 28 }}
                       />
                     )}
@@ -181,20 +178,22 @@ const BannerHome = () => {
         </div>
       </div>
 
+      <BookingModal isOpen={isBookingOpen} onClose={() => setIsBookingOpen(false)} />
+
       {/* Scroll mouse indicator */}
-      <motion.div
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-1.5 opacity-60 hover:opacity-100 transition-opacity duration-300 cursor-pointer"
-        onClick={() => window.scrollBy({ top: window.innerHeight, behavior: "smooth" })}
+      <motion.a
+        href="#stack"
+        aria-label="Scroll to tools we build with"
+        className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-1.5 rounded-lg px-2 opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary transition-opacity duration-300 cursor-pointer"
         animate={live ? { y: [0, 6, 0] } : { y: 0 }}
         transition={live ? { duration: 2, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
       >
-        <div className="w-[22px] h-[34px] rounded-full border-2 border-white/50 flex justify-center pt-[5px]">
-          <div className="w-[3px] h-[6px] bg-white rounded-full animate-scroll-dot" />
-        </div>
+        <span aria-hidden="true" className="w-[22px] h-[34px] rounded-full border-2 border-white/50 flex justify-center pt-[5px]">
+          <span className={cn("w-[3px] h-[6px] bg-white rounded-full", live && "animate-scroll-dot")} />
+        </span>
         <span className="text-[9px] uppercase tracking-[0.15em] text-white/50 font-barlow">Scroll</span>
-      </motion.div>
+      </motion.a>
 
-      <BookingModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </section>
   );
 };

@@ -1,0 +1,15 @@
+# agents.weblaud.com: read-only Markdown / zero-JS mirror of weblaud.com for
+# AI agents. See README.md before deploying.
+name = "weblaud-agents"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+workers_dev = false
+
+# A custom domain creates the DNS record and the certificate for the
+# hostname. The weblaud.com zone must be on the same Cloudflare account.
+routes = [
+  { pattern = "agents.weblaud.com", custom_domain = true }
+]
+
+[vars]
+ORIGIN = "https://weblaud.com"

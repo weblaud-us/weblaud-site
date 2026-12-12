@@ -1,4 +1,4 @@
-import { TIMELINE, SAVINGS } from "~/lib/constants";
+import { TIMELINE } from "~/lib/constants";
 
 export interface InsightArticle {
   id: number;
@@ -268,7 +268,7 @@ export const insights: InsightArticle[] = [
   {
     id: 7,
     slug: "devops-cicd-automation-cutting-deployment-times-15-minutes",
-    title: "DevOps & CI/CD Automation: Cutting Deployment Times from Days to 15 Minutes",
+    title: "How to Automate Software Releases with CI/CD",
     summary:
       "A complete guide to automating software deployment pipelines with GitHub Actions, Docker containerization, and Terraform Infrastructure as Code.",
     category: "Architecture",
@@ -280,10 +280,10 @@ export const insights: InsightArticle[] = [
       avatar: "https://weblaud.com/favicon.png",
     },
     directAnswer:
-      "Automating CI/CD pipelines with GitHub Actions and Docker containerization allows development teams to run automated test suites, build optimized production images, and perform zero-downtime rolling deployments to cloud clusters in under 15 minutes.",
+      "A CI/CD pipeline can run tests, build a repeatable container image, and release it in stages. Set a rollout and rollback plan that fits your application and infrastructure.",
     keyTakeaways: [
-      "Containerization ensures identical execution environments across local dev, staging, and production.",
-      "Automated test gates prevent broken code or regression bugs from reaching live users.",
+      "Container images make it easier to run the same application versions across environments.",
+      "Automated checks can catch regressions that are covered by the test suite.",
       "Terraform Infrastructure as Code enables reproducible multi-region cloud provisioning.",
     ],
     content: [
@@ -293,11 +293,11 @@ export const insights: InsightArticle[] = [
       },
       {
         heading: "The Modern CI/CD Pipeline Workflow",
-        text: "1. Code Push: Developers open a Pull Request.\n2. Automated Quality Gates: GitHub Actions runs linting, unit tests, and security vulnerability scans.\n3. Container Build: Docker packages the application with exact dependency versions.\n4. Zero-Downtime Deployment: AWS ECS / Kubernetes rolls out new container instances gradually while terminating old versions gracefully.",
+        text: "1. Open a pull request.\n2. Run linting, tests, and scans in GitHub Actions.\n3. Package the application and its dependencies in a repeatable container image.\n4. Roll out the new version in stages. Check health and define when to roll back.",
       },
       {
         heading: "Business Impact of Continuous Deployment",
-        text: "Shifting to automated CI/CD enables engineering teams to deploy bug fixes and new features multiple times per day with 99.99% uptime guarantees. Compare our execution model in [Weblaud vs In-House Engineers](/vs/in-house-engineers).",
+        text: "An automated pipeline can reduce manual release work and give teams a repeatable rollback procedure. Track release time and availability against your own baseline. Compare delivery models in [Weblaud vs In-House Engineers](/vs/in-house-engineers).",
       },
     ],
   },
@@ -473,7 +473,7 @@ export const insights: InsightArticle[] = [
       },
       {
         heading: "Where the Break-Even Point Actually Sits",
-        text: `A self-hosted WebRTC/LiveKit deployment on your own cloud typically costs $300–$800/month to run at moderate scale, plus a one-time engineering sprint of ${TIMELINE.mvp}. Compared against a $6,000–$15,000/month vendor bill at meaningful scale, most teams recover the build cost in under two quarters and keep ${SAVINGS.lowerCost} on infrastructure spend indefinitely after. Model your own numbers with the [Project Sprint Estimator](/calculator).`,
+        text: "Compare your current usage bill with hosting, monitoring, engineering, and ongoing support at the same traffic level. Include migration and maintenance when estimating payback. [Estimate a direct project](/calculator).",
       },
       {
         heading: "What You Gain Beyond the Cost Line",

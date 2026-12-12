@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toProject, type BackendProject } from "./project.server";
+import { isPublishedProject, toProject, type BackendProject } from "./project.server";
 
 const doc: BackendProject = {
   _id: "p1",
@@ -17,6 +17,26 @@ const doc: BackendProject = {
 };
 
 describe("toProject", () => {
+  it("distinguishes verified work, examples and unclassified records", () => {
+    expect(toProject(doc)).toMatchObject({ publicationStatus: "draft", publicationLabel: "Project overview" });
+    expect(toProject({ ...doc, publicationStatus: "illustrative" })).toMatchObject({
+      publicationStatus: "illustrative",
+      publicationLabel: "Illustrative architecture",
+    });
+    expect(toProject({ ...doc, publicationStatus: "verified" })).toMatchObject({
+      publicationStatus: "verified",
+      publicationLabel: "Verified client work",
+    });
+  });
+
+  it("only exposes approved client work and illustrative examples", () => {
+    expect(isPublishedProject({ ...doc, publicationStatus: "verified" })).toBe(true);
+    expect(isPublishedProject({ ...doc, publicationStatus: "illustrative" })).toBe(true);
+    expect(isPublishedProject({ ...doc, publicationStatus: "draft" })).toBe(false);
+    expect(isPublishedProject({ ...doc, publicationStatus: "unknown" })).toBe(false);
+    expect(isPublishedProject(doc)).toBe(false);
+  });
+
   it("carries detailImages through for the case study gallery", () => {
     expect(toProject(doc).detailImages).toEqual(doc.detailImages);
   });

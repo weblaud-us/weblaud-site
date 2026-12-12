@@ -138,7 +138,7 @@ export const products: Product[] = [
         ],
         includes: [
           "600 minutes a month",
-          "Transcript and summary of every call",
+          "Transcripts and summaries of calls LaudLine handles",
           "ROI dashboard",
           "3 dashboard users",
         ],
@@ -178,7 +178,7 @@ export const products: Product[] = [
       "Consult booked in Cliniko, summary in the dashboard",
     ],
     problem:
-      "A dental front desk can't answer every call. When the line is busy, the team is at lunch or the practice has closed for the day, callers reach voicemail. A patient asking about a $5,000 implant usually rings the next practice instead of leaving a message. Hiring another receptionist just to cover those gaps rarely pays for itself.",
+      "When the front desk is busy or the practice is closed, callers may reach voicemail. LaudLine gives those callers a way to ask a question or book a consultation and gives staff the details for follow-up.",
     whatWeBuilt: [
       {
         title: "Answers in the practice's name",
@@ -197,8 +197,8 @@ export const products: Product[] = [
         body: "Urgent calls are triaged and prioritised. Callers are directed to 000, 999 or 112 depending on the region.",
       },
       {
-        title: "Transcript and summary for every call",
-        body: "Each call appears in the practice dashboard with a transcript and a short summary as soon as the caller hangs up, next to a missed-call ROI view.",
+        title: "Transcripts and summaries for handled calls",
+        body: "Calls LaudLine handles appear in the practice dashboard with a transcript and a short summary, next to a missed-call ROI view.",
       },
       {
         title: "The practice stays in control",
@@ -419,7 +419,7 @@ export const products: Product[] = [
       },
       {
         title: "Grounded answers",
-        body: "Prices, stock and delivery charges are answered only from the owner's own catalogue, so the agents never invent an offer.",
+        body: "Agents look up prices, stock and delivery charges in the owner’s catalog.",
       },
       {
         title: "Deep platform integrations",
@@ -514,12 +514,12 @@ export const PRODUCTS_INDEX_FAQS = [
   {
     question: "Why does a software agency run its own products?",
     answer:
-      "Running live products keeps Weblaud accountable for what matters after launch: uptime, integrations, billing, support and the cost of AI at scale. Clients get a team that has already solved those problems in production.",
+      "Running our products gives the team firsthand experience with integrations, billing, support and the cost of running AI. We use that experience when scoping client projects and planning handover.",
   },
   {
     question: "Who owns the code when Weblaud builds a product for me?",
     answer:
-      "You do. Weblaud clients own 100% of the source code, database schema and infrastructure configuration at completion, with no lock-in.",
+      "You own the custom work we build for your project under our agreement. We hand over the source code and agreed documentation. Third-party services and libraries keep their own license terms.",
   },
 ];
 

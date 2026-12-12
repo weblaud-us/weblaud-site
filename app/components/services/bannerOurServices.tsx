@@ -6,23 +6,24 @@ const BannerOurServices = () => {
   return (
     <HeroBanner
       badge={{
-        icon: <FiCode className="w-3.5 h-3.5" />,
-        text: "Engineering",
-        badgeLabel: "Capabilities",
+        icon: <FiCode className="size-3.5" aria-hidden="true" />,
+        text: "Services",
       }}
       title={
         <>
-          Full-Cycle Engineering &{" "}
-          <span className="text-primary">Scalable Software Systems</span>
+          Software engineering for{" "}
+          <span className="text-primary">products and operations</span>
         </>
       }
-      description="We build enterprise back-offices, high-concurrency web applications, and production AI platforms. Engineered by senior developers for speed, security, and long-term maintainability."
+      description="Give your team fewer manual steps and your customers a better way to reach you. We build AI workflows, operations portals, and web and mobile apps for a fixed scope and fee."
+      button={{ text: "Explore services", href: "#service-options" }}
       image={{
         src: ourServicesImg,
-        alt: "Our Digital Solutions",
+        alt: "",
+        width: 515,
+        height: 455,
         showOnMobile: false,
       }}
-      showPatterns={true}
       contentAlignment="left"
     />
   );

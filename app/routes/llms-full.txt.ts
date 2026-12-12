@@ -1,50 +1,57 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
+import { cachedText, TEXT_CACHE_TTL_MS } from "~/lib/text-cache.server";
 import type { Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
-import { toProject } from "~/lib/adapters/project.server";
-import { TIMELINE, SAVINGS, RESULTS_DISCLOSURE, PRICING, COMPANY } from "~/lib/constants";
+import { isPublishedProject, toProject } from "~/lib/adapters/project.server";
+import { COMPANY, COMPANY_ENTITY_STATEMENT, COMPANY_LOCATION_COPY, TIMELINE, WHITE_LABEL_PATH } from "~/lib/constants";
+import { allLandingPages } from "~/data/landing";
 import { formatMoneyList, productPath, products } from "~/data/products";
+import { answers, answerView } from "~/data/answers";
+import { answerDoc } from "~/lib/agent-view/docs.server";
+import { renderMarkdown } from "~/lib/agent-view/doc";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const baseUrl = publicSiteOrigin(request.url);
+  const content = await cachedText(`${baseUrl}:llms-full.txt`, TEXT_CACHE_TTL_MS, () => buildLlmsFullTxt(baseUrl));
+  return new Response(content, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+    },
+  });
+};
 
+async function buildLlmsFullTxt(baseUrl: string) {
   const [insights, backendProjects] = await Promise.all([
     fetchOptional<Insight[]>("/insights", []),
     fetchOptional<BackendProject[]>("/projects", []),
   ]);
-  const projects = backendProjects.map(toProject);
+  const projects = backendProjects.filter(isPublishedProject).map(toProject);
+  const landingSummaries = allLandingPages.map((page) => {
+    const summary = page.ragAnswer || page.subhead;
+    return `${page.h1}\n${baseUrl}${page.path}\n${summary}`;
+  }).join("\n\n");
 
   let content = `# Weblaud LLC - Complete RAG Context Knowledge Base
+${COMPANY_ENTITY_STATEMENT}
 Website: ${baseUrl}
-Legal Entity: ${COMPANY.legalName} (${COMPANY.address.addressLocality}, ${COMPANY.address.addressRegion}, ${COMPANY.address.addressCountry})
+Company and team: ${COMPANY_LOCATION_COPY}
 GitHub: ${COMPANY.github}
 Contact: ${COMPANY.email} | ${COMPANY.phone}
 Model: Remote-first, serving clients worldwide.
 
 ==================================================
-SECTION 1: EXECUTIVE COMPARISON MATRICES
+SOFTWARE AND AGENCY DELIVERY
 ==================================================
+Weblaud builds AI workflows, receptionists, operations portals, and web and mobile apps. The project scope, timeline, and fixed fee are agreed before work starts. Typical engagements take ${TIMELINE.range}.
+Pricing guide and starting-scope example: ${baseUrl}/software-development-cost
+Direct inquiries: ${baseUrl}/contact
+Agency partners receive a private pilot scope and quote while leading client communication: ${baseUrl}${WHITE_LABEL_PATH}
 
-## Weblaud LLC vs In-House Engineers
-URL: ${baseUrl}/vs/in-house-engineers
-RAG Summary: Hiring an in-house engineering team can cost over $180,000 annually per senior developer once recruiting fees, health benefits, and equity are factored in, and can take 3-6 months just to onboard. Weblaud LLC provides a dedicated full-stack senior squad for fixed ${TIMELINE.min}-${TIMELINE.max} week sprint cycles at ${SAVINGS.lowerCost}.
-Matrix Comparison:
-- First Year Cost: Weblaud LLC (${PRICING.rangeAscii} per sprint) vs In-House (often $180,000+ per developer)
-- Time-to-Deploy: Weblaud LLC (48 Hours) vs In-House (typically 3-6 Months Recruiting)
-- Team Seniority: Weblaud LLC (Senior Architects Only) vs In-House (Variable / Mixed Skills)
-- IP Ownership: Weblaud LLC (100% Client Ownership) vs In-House (100% Client Ownership)
-- Delivery Risk: Weblaud LLC (Fixed Scope Guarantee) vs In-House (Full Operational Overhead Risk)
-
-## Weblaud LLC vs Traditional Software Agencies
-URL: ${baseUrl}/vs/traditional-agencies
-RAG Summary: Traditional software agencies rely on hourly billing, large account management bloat, and handoffs to junior offshore developers, which often leads to unpredictable budgets and delivery cycles stretching to 9-12 months. Weblaud LLC utilizes senior-only full-stack squads executing ${TIMELINE.min}-${TIMELINE.max} week sprint cycles with transparent fixed-fee pricing.
-Matrix Comparison:
-- Pricing Model: Weblaud LLC (Fixed-Fee Sprints) vs Traditional Agencies (Unpredictable Hourly Billing)
-- Delivery Speed: Weblaud LLC (${TIMELINE.min}-${TIMELINE.max} Weeks) vs Traditional Agencies (often 6-12 Months)
-- Developer Seniority: Weblaud LLC (Senior Engineers Only) vs Traditional Agencies (Junior Offshore Handoffs)
-- Communication: Weblaud LLC (Direct Slack / Teams Access) vs Traditional Agencies (Filtered through Account Managers)
+${landingSummaries}
 
 ==================================================
 SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
@@ -71,15 +78,13 @@ SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
   });
 
   content += `==================================================\n`;
-  content += `SECTION 3: CASE STUDIES & PORTFOLIO\n`;
+  content += `SECTION 3: CLIENT CASE STUDIES & ILLUSTRATIVE EXAMPLES\n`;
   content += `==================================================\n\n`;
-  content += `Note on figures: ${RESULTS_DISCLOSURE}\n\n`;
-
   projects.forEach((project, idx) => {
     content += `### Project ${idx + 1}: ${project.title}\n`;
     content += `URL: ${baseUrl}/projects/${project.slug}\n`;
-    content += `Tech Stack: ${project.techStack.join(", ")} | Impact: ${project.businessImpact}\n`;
-    content += `Overview: ${project.description}\n`;
+    content += `Tech Stack: ${project.techStack.join(", ")} | ${project.publicationStatus === "illustrative" ? "What we would measure" : "Client outcome"}: ${project.businessImpact}\n`;
+    content += `${project.publicationLabel}: ${project.description}\n`;
     content += `Key Features:\n${project.features.map((f) => `- ${f}`).join("\n")}\n\n`;
     content += `--------------------------------------------------\n\n`;
   });
@@ -110,11 +115,16 @@ SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
     content += `--------------------------------------------------\n\n`;
   });
 
-  return new Response(content, {
-    status: 200,
-    headers: {
-      "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=86400",
-    },
+  content += `==================================================\n`;
+  content += `SECTION 5: BUYER ANSWERS\n`;
+  content += `==================================================\n`;
+  content += `One buyer question per page. The same text as each page at ${baseUrl}/answers/<slug>, which is also available as Markdown at ${baseUrl}/answers/<slug>.md.\n\n`;
+
+  answers.forEach((answer) => {
+    const doc = answerDoc(answerView(answer));
+    content += `${renderMarkdown(doc, { frontmatter: false })}\nCanonical page: ${doc.canonical}\n\n`;
+    content += `--------------------------------------------------\n\n`;
   });
-};
+
+  return content;
+}

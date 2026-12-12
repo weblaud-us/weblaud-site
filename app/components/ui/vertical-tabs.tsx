@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export interface TabItem {
   id: number | string;
@@ -23,10 +23,11 @@ const VerticalTabs = ({
   showTitleOnMobile = false,
 }: VerticalTabsProps) => {
   const [hoveredTab, setHoveredTab] = useState<number | string | null>(null);
+  const id = useId();
 
   return (
     <div
-      className={`relative flex lg:flex-col gap-2 lg:gap-3.5 ${className}`}
+      className={`relative gap-2 lg:flex lg:flex-col lg:gap-3.5 ${showTitleOnMobile ? "grid grid-cols-2" : "flex"} ${className}`}
       onMouseLeave={() => setHoveredTab(null)}
     >
       {tabs.map((tab) => {
@@ -42,7 +43,7 @@ const VerticalTabs = ({
             {/* Active Tab Background Glow & Pill */}
             {isActive && (
               <motion.div
-                layoutId="activeTabPill"
+                layoutId={`${id}-active-tab`}
                 className="absolute inset-0 rounded-2xl z-0 transform-gpu pointer-events-none"
                 style={{
                   backgroundColor: tab.color ? `${tab.color}15` : "rgba(10, 132, 255, 0.15)",
@@ -62,19 +63,21 @@ const VerticalTabs = ({
 
             <button
               type="button"
+              aria-label={`Step ${tab.id}: ${tab.title}`}
+              aria-pressed={isActive}
               onClick={() => onTabChange(tab.id)}
-              className={`relative flex items-center gap-3.5 text-left transition-colors duration-200 z-10 cursor-pointer py-2 px-3 lg:py-2.5 lg:px-3.5 w-full rounded-2xl active:scale-[0.98] ${
+              className={`relative z-10 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl px-2 py-2 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:gap-3.5 lg:px-3.5 lg:py-2.5 ${
                 isActive
                   ? "text-white"
                   : isHovered
                   ? "text-gray-200"
-                  : "text-gray-500 hover:text-gray-300"
+                  : "text-gray-400 hover:text-gray-300"
               }`}
             >
               <div
-                className={`relative flex items-center justify-center w-9 h-9 lg:w-11 lg:h-11 rounded-xl font-bold text-sm lg:text-base transition-all duration-300 z-10 shrink-0 transform-gpu ${
+                className={`relative z-10 flex size-8 shrink-0 items-center justify-center rounded-xl text-sm font-bold transition-colors duration-300 lg:size-11 lg:text-base ${
                   isActive
-                    ? "text-white ring-2 ring-white/30 scale-[1.04]"
+                    ? "text-white ring-2 ring-white/30"
                     : "bg-black border border-white/15 text-gray-400 hover:border-white/30"
                 }`}
                 style={
@@ -95,7 +98,7 @@ const VerticalTabs = ({
               <span
                 className={`${
                   showTitleOnMobile ? "block" : "hidden lg:block"
-                } font-barlow font-bold text-base lg:text-lg tracking-wider whitespace-nowrap uppercase transition-colors duration-200`}
+                } font-barlow text-xs font-bold uppercase tracking-wide transition-colors duration-200 lg:whitespace-nowrap lg:text-base`}
               >
                 {tab.title}
               </span>

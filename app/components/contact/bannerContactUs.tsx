@@ -7,30 +7,24 @@ import { FiMail } from "react-icons/fi";
 const BannerContactUs = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleGetInTouch = () => {
-    setIsModalOpen(true);
-  };
-
   return (
     <>
       <HeroBanner
         badge={{
-          icon: <FiMail className="w-3.5 h-3.5" />,
-          text: "Get in Touch",
-          badgeLabel: "Direct Access",
+          icon: <FiMail className="size-3.5" aria-hidden="true" />,
+          text: "Project inquiries",
         }}
-        title="Contact Us"
-        description="Have a product vision, complex engineering challenge, or looking to scale your infrastructure? Partner directly with our senior software architects and technical leaders to turn your requirements into high-performance software."
-        button={{
-          text: "Book a Call",
-          onClick: handleGetInTouch,
-        }}
+        title="Talk to Weblaud"
+        description="Share the work you want to fix or the product you need to launch."
+        button={{ text: "Send project details", href: "#project-details" }}
+        secondaryButton={{ text: "Book a call", onClick: () => setIsModalOpen(true) }}
         image={{
           src: contactImage,
-          alt: "Contact Us",
+          alt: "",
+          width: 367,
+          height: 367,
           showOnMobile: false,
         }}
-        showPatterns={true}
         contentAlignment="left"
       />
       <BookingModal

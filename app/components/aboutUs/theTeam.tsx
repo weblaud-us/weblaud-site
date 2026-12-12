@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useBlurAnimation } from "~/hooks/useBlurAnimation";
 import { blurAnimation } from "~/lib/animations";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiUsers, FiArrowLeft, FiArrowRight } from "react-icons/fi";
-import SectionBadge from "../ui/section-badge";
+import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import type { TeamMember } from "~/lib/types";
 
 interface TheTeamProps {
@@ -74,20 +73,12 @@ const TheTeam = ({ teamMembers }: TheTeamProps) => {
             className={`lg:col-span-6 space-y-6 ${titleAnimation.className}`}
             style={titleAnimation.style}
           >
-            <SectionBadge
-              icon={<FiUsers className="w-3.5 h-3.5" />}
-              text="Our Core Team"
-              badgeLabel="Engineering Leadership"
-              color="#0a84ff"
-              className="mb-2"
-            />
-
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-barlow text-white tracking-tight leading-[1.15]">
-              Built by Experts. Driven by Results.
+              Meet the team
             </h2>
 
             <p className="text-gray-300 font-barlow text-base sm:text-lg leading-relaxed max-w-lg">
-              Partner with a dedicated, high-performance team. We build stable, scalable applications that handle your core business logic and deliver exceptional user experiences.
+              You work directly with the senior engineers building your project. Before we start, we agree who leads the work, when we’ll meet, and how we’ll share progress across time zones.
             </p>
 
             {/* Active Team Member Name & Title */}

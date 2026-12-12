@@ -56,7 +56,7 @@ export async function action({ request }: Route.ActionArgs) {
   const { firstName, lastName, email, agency, brief } = result.data;
   try {
     await submitContact(request, formData, {
-      firstName, lastName, email,
+      firstName, lastName, email, inquiryType: "agency",
       message: `White-label inquiry\nAgency: ${agency}\n\n${brief}`,
     });
   } catch (error) {
@@ -77,7 +77,7 @@ export function headers({ actionHeaders }: Route.HeadersArgs) {
 
 export function meta(): Route.MetaDescriptors {
   const title = "White-Label Software Development for Agencies | Weblaud";
-  const description = "Deliver custom web apps, client portals, integrations, and AI automation under your agency’s brand. Share a brief and start with a fixed-scope paid pilot.";
+  const description = "Deliver web apps, portals, and AI workflows under your agency’s brand. Start with a fixed-scope pilot while you lead the client relationship.";
   const url = `${COMPANY.url}${WHITE_LABEL_PATH}`;
 
   return [
@@ -114,7 +114,7 @@ const capabilities = [
 
 const steps = [
   { title: "Share the client request", body: "Tell us what the client wants and when they need it. We’ll discuss fit and what’s feasible before you commit to a proposal." },
-  { title: "Agree on one paid pilot", body: "Pick one integration or workflow. Get a written scope, fixed price, timeline, and acceptance criteria you can use in your own proposal." },
+  { title: "Agree on one paid pilot", body: "Pick one integration or workflow. Get a written scope, exclusions, partner price, timeline, and acceptance criteria you can use in your own proposal." },
   { title: "Review the work and take handover", body: "Review working software at agreed checkpoints. At handover, we provide the agreed code, documentation, and deployment details." },
 ];
 
@@ -212,7 +212,7 @@ export default function WhiteLabelDevelopment() {
           <div>
             <h2 id="agency-pilot" className={HEADING}>Start with one paid pilot</h2>
             <p className="mt-3 max-w-md leading-relaxed text-gray-400">
-              A CRM integration or a single portal workflow gives your team a chance to see how we scope, communicate, and deliver before taking on a bigger build together.
+              Example pilot: connect one lead form to your CRM. We agree the field mapping and test that one submission creates exactly one lead in the right pipeline.
             </p>
           </div>
           <ol className="space-y-5 border-l border-primary/30 pl-5 sm:pl-7">
@@ -348,6 +348,7 @@ function AgencyBriefForm() {
                   <div key={name} className="space-y-1.5">
                     <label htmlFor={id} className="block text-sm font-medium">{label}</label>
                     <input {...props} id={id} name={name} required className={INPUT} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} />
+                    {name === "email" && <p className="text-sm text-gray-400">We’ll use this address to acknowledge the brief and reply about your project.</p>}
                     {error && <p id={`${id}-error`} className="text-sm text-white">{error}</p>}
                   </div>
                 );

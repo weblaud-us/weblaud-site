@@ -2,9 +2,9 @@ import { Fragment } from "react";
 import { FiCheckCircle } from "react-icons/fi";
 
 export const CALCULATOR_STEPS = [
-  { num: 1, label: "Project Focus" },
-  { num: 2, label: "Capabilities" },
-  { num: 3, label: "Pace & Estimate" },
+  { num: 1, label: "First release" },
+  { num: 2, label: "What it needs" },
+  { num: 3, label: "Launch and estimate" },
 ] as const;
 
 interface StepIndicatorProps {

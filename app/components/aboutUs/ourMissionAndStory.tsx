@@ -14,7 +14,7 @@ interface OurMissionAndStoryProps {
 }
 
 const DEFAULT_VISION =
-  "We envision a world where high-growth enterprises operate on intelligent, resilient, and flawlessly crafted digital software foundations. We set new benchmarks in engineering excellence, leverage modern AI workflows, and eliminate technical debt so our partners scale effortlessly.";
+  "We want teams to be able to understand, run and improve the software they rely on. That shapes how we design workflows, document decisions and hand over a release.";
 
 const sectionsData = {
   story: {

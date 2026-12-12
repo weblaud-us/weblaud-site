@@ -1,10 +1,9 @@
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { AnimatePresence, motion, useReducedMotion, type Transition, type Variants } from "framer-motion";
 import { ArrowDown, ArrowLeftRight, ArrowUpRight, Check, CircleDot, Minus, Plus, Quote } from "lucide-react";
-import { AUTOMATION, TIMELINE } from "~/lib/constants";
+import { SERVICE_LINKS } from "~/data/home-content";
 import { cn } from "~/lib/utils";
-import { useScrollSteps } from "~/hooks/useScrollSteps";
 import { HomeSectionHeading } from "./homeSectionHeading";
 
 type Preview = "workflow" | "voice" | "rag" | "ops" | "saas" | "mobile";
@@ -16,7 +15,6 @@ interface Capability {
   /** Vertical label on the collapsed desktop strip. */
   shortTitle: string;
   description: string;
-  /** Outcomes only, never guarantees: figures come from lib/constants. */
   outcome: string;
   stack: string[];
   preview: Preview;
@@ -26,72 +24,73 @@ const CAPABILITIES: Capability[] = [
   {
     id: "ai-workflows",
     number: "01",
-    title: "AI Workflow Automation & Agents",
-    shortTitle: "AI Workflows",
+    title: "AI workflow automation",
+    shortTitle: "Workflow automation",
     description:
-      "Replace repetitive back-office bottlenecks with autonomous multi-step agents, omnichannel lead triage, and automated CRM/ERP synchronization.",
-    outcome: `${AUTOMATION.percentLabel} Time Saved`,
-    stack: ["LangChain", "OpenAI", "Custom Pipelines"],
+      "Cut repeat data entry and follow-ups. Pull details from emails and documents, update your systems, and send exceptions to a person.",
+    outcome: "Less retyping",
+    stack: ["LangChain", "OpenAI", "FastAPI"],
     preview: "workflow",
   },
   {
     id: "voice-ai",
     number: "02",
-    title: "24/7 AI Voice Receptionists & Audio AI",
-    shortTitle: "Voice AI",
+    title: "24/7 AI receptionists",
+    shortTitle: "AI receptionists",
     description:
-      "Deploy ultra-low-latency voice agents that answer calls, qualify leads, book appointments, and sync directly with your calendar and database 24/7.",
-    outcome: "24/7 Call Capture",
+      "Handle after-hours and overflow calls. Book eligible appointments, route callers, and give your team a summary when they need to follow up.",
+    outcome: "After-hours coverage",
     stack: ["ElevenLabs", "Twilio", "WebSockets"],
     preview: "voice",
   },
   {
     id: "rag-search",
     number: "03",
-    title: "RAG Knowledge Assistants & Vision AI",
-    shortTitle: "RAG & Vision AI",
+    title: "AI knowledge assistants",
+    shortTitle: "Knowledge assistants",
     description:
-      "Turn scattered PDFs, invoices, Slack threads, and SQL databases into instant, citation-backed internal search and automated document extraction pipelines.",
-    outcome: "Cited Answers",
-    stack: ["Vector DBs", "OCR", "Vision LLMs"],
+      "Help staff find answers in approved company documents. Show the source so they can check it, and hand off questions the material can’t answer.",
+    outcome: "Answers with sources",
+    stack: ["LangChain", "Anthropic", "Gemini"],
     preview: "rag",
   },
   {
     id: "operations",
     number: "04",
-    title: "Custom Operations Platforms & Portals",
+    title: "Operations platforms and portals",
     shortTitle: "Ops Platforms",
     description:
-      "Retire fragile spreadsheets with centralized admin dashboards, role-based team portals, inventory systems, and automated reporting built around your workflows.",
-    outcome: "One Source of Truth",
+      "Put approvals, records, and reporting in one place. Give staff and clients access to the work they need to see.",
+    outcome: "Visible approval status",
     stack: ["React", "Next.js", "PostgreSQL"],
     preview: "ops",
   },
   {
     id: "b2b-saas",
     number: "05",
-    title: "B2B SaaS & Full-Stack Web Applications",
+    title: "B2B SaaS and web apps",
     shortTitle: "B2B SaaS",
     description:
-      "Launch multi-tenant SaaS products from MVP to enterprise scale—complete with subscription billing, RBAC permissions, and high-throughput APIs.",
-    outcome: `${TIMELINE.min}–${TIMELINE.max} Wk Launch`,
+      "Launch the first version customers can use. Scope the core workflow, accounts, permissions, and billing around what that release needs.",
+    outcome: "First usable release",
     stack: ["NestJS", "FastAPI", "Stripe"],
     preview: "saas",
   },
   {
     id: "mobile-apps",
     number: "06",
-    title: "Cross-Platform Mobile Applications",
+    title: "iOS and Android apps",
     shortTitle: "Mobile Apps",
     description:
-      "Ship sleek, native-feeling iOS and Android apps powered by real-time backends, offline sync, push notifications, and embedded AI features.",
-    outcome: "Unified Codebase",
-    stack: ["Flutter", "React Native"],
+      "Give customers or field teams an app that connects to your business systems. Build both platforms with Flutter and scope features like offline access where they matter.",
+    outcome: "Shared Flutter codebase",
+    stack: ["Flutter"],
     preview: "mobile",
   },
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const OUTCOME_CHIP = "inline-flex w-fit rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400";
 const ROW = "flex items-center justify-between gap-3 whitespace-nowrap rounded-lg border border-white/[0.06] bg-[var(--bg-surface,#12151A)] px-3 py-2";
 const HIGHLIGHT_ROW = "flex items-center justify-between gap-3 whitespace-nowrap rounded-lg border border-primary/30 bg-primary/10 px-3 py-2";
 
@@ -101,7 +100,7 @@ function MicroPreview({ kind }: { kind: Preview }) {
   return (
     <div
       aria-hidden="true"
-      className="flex min-h-[180px] pin-compact:min-h-[150px] flex-col justify-center rounded-2xl border border-white/[0.08] bg-black p-4 font-mono text-[11px] xl:p-5 xl:text-xs text-white shadow-inner"
+      className="flex min-h-[150px] flex-col justify-center rounded-2xl border border-white/[0.08] bg-black p-4 font-mono text-[11px] text-white shadow-inner xl:min-h-[180px] xl:p-5 xl:text-xs"
     >
       {kind === "workflow" && (
         <div className="space-y-2.5">
@@ -165,8 +164,8 @@ function MicroPreview({ kind }: { kind: Preview }) {
       {kind === "saas" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-gray-400">Active Workspaces</span>
-            <span className="font-bold text-emerald-400">128 Tenants</span>
+            <span className="text-gray-400">Workspace setup</span>
+            <span className="font-bold text-emerald-400">Ready</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-surface,#12151A)]">
             <div className="h-full w-3/4 rounded-full bg-primary" />
@@ -209,35 +208,30 @@ function StackChips({ stack }: { stack: string[] }) {
   );
 }
 
-function ExploreLink({ className }: { className?: string }) {
+function ServiceLink({ service }: { service: Preview }) {
+  const { to, label } = SERVICE_LINKS[service];
   return (
     <Link
-      to="/calculator"
-      className={cn(
-        "group inline-flex min-h-11 items-center gap-1.5 font-barlow text-sm font-semibold text-primary hover:underline underline-offset-4",
-        className,
-      )}
+      to={to}
+      className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm font-barlow text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
     >
-      Explore solution
-      <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:translate-x-px group-hover:-translate-y-px" />
+      {label}
+      <ArrowUpRight aria-hidden="true" className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-px motion-safe:group-hover:-translate-y-px" />
     </Link>
   );
 }
 
 const CoreCapabilities = () => {
-  // On desktop the section pins and scrolling opens 01–06 in turn.
-  const { trackRef, index, goTo } = useScrollSteps<HTMLElement>(CAPABILITIES.length);
-  const active = CAPABILITIES[index];
-  const setActiveId = (id: string) => goTo(CAPABILITIES.findIndex((c) => c.id === id));
+  const [active, setActive] = useState(CAPABILITIES[0]);
   const baseId = useId();
   const focusPending = useRef(false);
 
   // The strip that was pressed is replaced by the open card's content, so focus
   // follows it to the new heading. A ref callback focuses the heading the
   // moment it mounts, rather than guessing at the animation timing.
-  const openFromStrip = (id: string) => {
+  const openFromStrip = (capability: Capability) => {
     focusPending.current = true;
-    setActiveId(id);
+    setActive(capability);
   };
   const titleRef = (el: HTMLHeadingElement | null) => {
     if (el && focusPending.current) {
@@ -249,8 +243,7 @@ const CoreCapabilities = () => {
   // flexGrow is not a transform, so MotionConfig's reducedMotion="user" in
   // root.tsx does not cover it; every transition here checks for itself.
   const reduce = useReducedMotion();
-  // flexGrow animates layout every frame, so the spring is kept short: when
-  // scroll drives the steps, content has to keep up with the wheel.
+  // Keep the width animation brief when a visitor switches service.
   const widthSpring: Transition = reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 40 };
   // The open card's content waits for the width to get going, then rises in
   // row by row; it leaves with a quick fade so collapsing feels snappy.
@@ -269,45 +262,33 @@ const CoreCapabilities = () => {
   };
 
   return (
-    // Pinned: a 100svh + 6 × 40svh track (see useScrollSteps) with a sticky panel.
     <section
-      ref={trackRef}
       id="capabilities"
       aria-labelledby="capabilities-title"
-      className="scroll-mt-24 bg-black px-4 sm:px-6 lg:px-8 py-16 sm:py-20 md:py-24 pin:h-[340svh] pin:py-0"
+      className="scroll-mt-24 bg-black px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
     >
-      <div className="max-w-7xl mx-auto pin:sticky pin:top-0 pin:flex pin:h-svh pin:flex-col pin:justify-center pin:pt-20 pin:pb-6 pin-compact:pb-3">
+      <div className="mx-auto max-w-7xl">
         <HomeSectionHeading
-          eyebrow="What We Build"
-          title="Autonomous AI & Full-Stack Engineering Under One Roof"
+          eyebrow="Services"
+          title="AI and software for the work slowing you down"
           titleId="capabilities-title"
-          subtitle="Every build is engineered around your operational logic, combining frontier AI intelligence with type-safe backend systems."
-          pinned
+          className="mb-7 md:mb-9"
         />
 
-        {/* Desktop: a horizontal accordion that keeps 01–06 in order. Every
-            item is a 64px strip; the open one grows into the remaining width,
-            so the strips before it sit on its left and the rest on its right.
-            Pinned, it shrinks to fit a 768px-tall laptop under the heading. */}
+        {/* Desktop: 64px strips stay in order and the open card fills the remaining width. */}
         <ul
           aria-label="Capabilities"
-          className="hidden h-[560px] w-full gap-2 lg:flex pin:h-[clamp(400px,calc(100svh-340px),560px)] pin-compact:h-[clamp(330px,calc(100svh-250px),560px)]"
+          className="hidden h-[380px] w-full gap-2 lg:flex xl:h-[420px]"
         >
-          {CAPABILITIES.map((cap, index) => {
+          {CAPABILITIES.map((cap) => {
             const isOpen = cap.id === active.id;
             const panelId = `${baseId}-desk-${cap.id}`;
             return (
               <motion.li
                 key={cap.id}
-                initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : 24, flexGrow: isOpen ? 1 : 0 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
+                initial={false}
                 animate={{ flexGrow: isOpen ? 1 : 0 }}
-                transition={{
-                  flexGrow: widthSpring,
-                  opacity: { duration: reduce ? 0 : 0.5, ease: EASE, delay: reduce ? 0 : index * 0.06 },
-                  y: { duration: reduce ? 0 : 0.5, ease: EASE, delay: reduce ? 0 : index * 0.06 },
-                }}
+                transition={widthSpring}
                 style={{ flexBasis: 64, minWidth: 0 }}
                 className={cn(
                   "relative overflow-hidden rounded-3xl border bg-[var(--bg-surface,#12151A)] transition-[border-color,box-shadow] duration-300",
@@ -339,23 +320,21 @@ const CoreCapabilities = () => {
                       initial="hidden"
                       animate="show"
                       exit="exit"
-                      className="absolute inset-y-0 left-0 z-10 flex w-full min-w-[560px] flex-col justify-between p-8 xl:min-w-[780px] xl:p-10 pin-compact:p-6 xl:pin-compact:p-7"
+                      className="absolute inset-y-0 left-0 z-10 flex w-full min-w-[560px] flex-col justify-between p-6 xl:min-w-[780px] xl:p-8"
                     >
-                      <motion.div variants={itemVariants} className="flex items-center justify-between">
-                        <span className="font-mono text-3xl font-bold text-primary">{cap.number}</span>
-                        <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                          {cap.outcome}
-                        </span>
+                      <motion.div variants={itemVariants} className="flex items-center justify-between gap-3">
+                        <span aria-hidden="true" className="font-mono text-3xl font-bold text-primary">{cap.number}</span>
+                        <span className={OUTCOME_CHIP}>{cap.outcome}</span>
                       </motion.div>
 
-                      <div className="my-auto grid grid-cols-12 items-center gap-8 pin-compact:gap-6">
-                        <div className="col-span-6 space-y-4 xl:col-span-7 pin-compact:space-y-3">
+                      <div className="my-auto grid grid-cols-12 items-center gap-6 xl:gap-8">
+                        <div className="col-span-6 space-y-3 xl:col-span-7 xl:space-y-4">
                           <motion.h3
                             variants={itemVariants}
                             id={`${panelId}-title`}
                             ref={titleRef}
                             tabIndex={-1}
-                            className="font-barlow text-2xl font-bold tracking-tight text-white outline-none xl:text-3xl pin-compact:xl:text-2xl"
+                            className="font-barlow text-2xl font-bold tracking-tight text-white outline-none xl:text-3xl"
                           >
                             {cap.title}
                           </motion.h3>
@@ -373,17 +352,17 @@ const CoreCapabilities = () => {
 
                       <motion.div
                         variants={itemVariants}
-                        className="flex items-center justify-between border-t border-white/[0.08] pt-6 pin-compact:pt-3"
+                        className="flex items-center justify-between gap-3 border-t border-white/[0.08] pt-3"
                       >
-                        <span className="font-mono text-xs text-gray-400">Scoped &amp; shipped in {TIMELINE.rangeShort}</span>
-                        <ExploreLink />
+                        <span className="font-mono text-xs text-gray-400">Fixed fee for agreed scope</span>
+                        <ServiceLink service={cap.preview} />
                       </motion.div>
                     </motion.div>
                   ) : (
                     <motion.button
                       key="strip"
                       type="button"
-                      onClick={() => openFromStrip(cap.id)}
+                      onClick={() => openFromStrip(cap)}
                       aria-label={`Show ${cap.title}`}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.25, delay: reduce ? 0 : 0.15 } }}
@@ -429,13 +408,13 @@ const CoreCapabilities = () => {
                 <h3>
                   <button
                     type="button"
-                    onClick={() => setActiveId(cap.id)}
+                    onClick={() => setActive(cap)}
                     aria-expanded={isOpen}
                     aria-controls={panelId}
-                    className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 p-5 text-left font-barlow font-bold text-white"
+                    className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 p-5 text-left font-barlow font-bold text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                   >
                     <span className="flex items-center gap-3">
-                      <span className="font-mono text-sm text-primary">{cap.number}</span>
+                      <span aria-hidden="true" className="font-mono text-sm text-primary">{cap.number}</span>
                       <span className="text-base">{cap.title}</span>
                     </span>
                     {isOpen ? (
@@ -453,16 +432,14 @@ const CoreCapabilities = () => {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.3, ease: EASE }}
+                      transition={{ duration: reduce ? 0 : 0.3, ease: EASE }}
                     >
                       <div className="space-y-4 border-t border-white/[0.08] px-5 pb-5 pt-4">
-                        <span className="inline-flex rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
-                          {cap.outcome}
-                        </span>
+                        <span className={OUTCOME_CHIP}>{cap.outcome}</span>
                         <p className="text-sm leading-relaxed text-gray-400">{cap.description}</p>
                         <MicroPreview kind={cap.preview} />
                         <StackChips stack={cap.stack} />
-                        <ExploreLink />
+                        <ServiceLink service={cap.preview} />
                       </div>
                     </motion.div>
                   )}

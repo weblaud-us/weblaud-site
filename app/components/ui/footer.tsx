@@ -3,18 +3,19 @@ import { isDashboardPath } from "~/lib/dashboard-paths";
 import { FaFacebook, FaLinkedin, FaInstagram } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { IoIosMail } from "react-icons/io";
-import { IoCallSharp, IoLocationSharp } from "react-icons/io5";
+import { IoCallSharp } from "react-icons/io5";
 import { motion } from "framer-motion";
 import IconTile from "./icon-tile";
 import { useBlurAnimation } from "~/hooks/useBlurAnimation";
 import { getBlurAnimationClasses } from "~/lib/animations";
 import weblaudFooterLogo from "~/assets/Weblaud_LLC_Footer.svg";
 import type { ContactInfo as ContactInfoType } from "~/lib/types";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Globe2 } from "lucide-react";
 import { landingLinksIn } from "~/data/landing/links";
 import { PRODUCTS_PATH, PRODUCT_LINKS, productPath } from "~/data/product-links";
+import { ANSWERS_PATH } from "~/data/answers/paths";
 import { OPEN_CONSENT_EVENT } from "~/lib/consent";
-import { WHITE_LABEL_PATH } from "~/lib/constants";
+import { COMPANY, COMPANY_FOOTER_TAGLINE, COMPANY_LOCATION_COPY, WHITE_LABEL_PATH } from "~/lib/constants";
 
 interface FooterProps {
   contactInfo: ContactInfoType | null;
@@ -23,39 +24,40 @@ interface FooterProps {
 const toNavLinks = (links: { path: string; label: string }[]) =>
   links.map(({ path, label }) => ({ label, href: path }));
 
-const footerNavGroups = [
+export const footerNavGroups = [
   {
     title: "Company",
     links: [
       { label: "Home", href: "/" },
-      { label: "About Us", href: "/aboutus" },
+      { label: "About", href: "/aboutus" },
       { label: "Career", href: "/career" },
-      { label: "Contact Us", href: "/contact" },
+      { label: "Contact", href: "/contact" },
       // Existing clients had no way back into the portal from the site.
-      { label: "Client Login", href: "/portal/login" },
+      { label: "Client login", href: "/portal/login" },
     ],
   },
   {
     title: "Solutions",
     links: [
       ...toNavLinks(landingLinksIn("solutions")),
-      { label: "For Startups", href: "/for-startups" },
-      { label: "For Agencies", href: WHITE_LABEL_PATH },
+      { label: "For startups", href: "/for-startups" },
+      { label: "For agencies", href: WHITE_LABEL_PATH },
     ],
   },
   {
     title: "Resources",
     links: [
-      { label: "Our Services", href: "/services" },
-      { label: "Our Projects", href: "/projects" },
+      { label: "Services", href: "/services" },
+      { label: "Work", href: "/projects" },
       // The footer grid is full (lg:grid-cols-7), so products sit here
       // rather than in a group of their own.
-      { label: "Our Products", href: PRODUCTS_PATH },
+      { label: "Products", href: PRODUCTS_PATH },
       ...PRODUCT_LINKS.map((product) => ({ label: product.name, href: productPath(product.slug) })),
-      { label: "Pricing", href: "/software-development-cost" },
-      { label: "Project Estimator", href: "/calculator" },
+      { label: "Pricing guide", href: "/software-development-cost" },
+      { label: "Buyer answers", href: ANSWERS_PATH },
+      { label: "Project cost estimator", href: "/calculator" },
       { label: "Free Website Audit", href: "/audit" },
-      { label: "Engineering Insights", href: "/insights" },
+      { label: "Insights", href: "/insights" },
     ],
   },
   {
@@ -67,55 +69,51 @@ const footerNavGroups = [
   },
 ];
 
+export const socialLinks: { icon: React.ReactNode; url: string }[] = [
+  {
+    icon: <FaFacebook className="text-blue-500 text-xl" />,
+    url: "https://facebook.com/weblaud",
+  },
+  {
+    icon: <FaXTwitter className="text-blue-500 text-xl" />,
+    url: "https://x.com/weblaud",
+  },
+  {
+    icon: <FaLinkedin className="text-blue-500 text-xl" />,
+    url: "https://www.linkedin.com/company/weblaud",
+  },
+  {
+    icon: <FaInstagram className="text-blue-500 text-xl" />,
+    url: "https://instagram.com/weblaud",
+  },
+];
+
+export function footerContactItems(contactInfo: ContactInfoType | null) {
+  const email = contactInfo?.email || COMPANY.email;
+  const phone = contactInfo?.phone || COMPANY.phone;
+  return [
+    {
+      icon: <IoIosMail className="text-primary text-base" />,
+      text: email,
+      href: `mailto:${email}`,
+    },
+    {
+      icon: <IoCallSharp className="text-primary text-base" />,
+      text: phone,
+      href: `tel:${phone.replace(/[^+\d]/g, "")}`,
+    },
+  ];
+}
+
+export const legalLinks = [
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms of Service", href: "/terms-of-service" },
+];
+
 const Footer: React.FC<FooterProps> = ({ contactInfo }) => {
-  // Typed loosely: importing root's loader type here would be a cycle.
   const needsConsent = !!(useRouteLoaderData("root") as { needsConsent?: boolean } | undefined)?.needsConsent;
   const [footerRef, isFooterVisible] = useBlurAnimation<HTMLDivElement>(0.05, false);
-
-  const socialLinks: { icon: React.ReactNode; url: string }[] = [
-    {
-      icon: <FaFacebook className="text-blue-500 text-xl" />,
-      url: "https://facebook.com/weblaud",
-    },
-    {
-      icon: <FaXTwitter className="text-blue-500 text-xl" />,
-      url: "https://x.com/weblaud",
-    },
-    {
-      icon: <FaLinkedin className="text-blue-500 text-xl" />,
-      url: "https://www.linkedin.com/company/weblaud",
-    },
-    {
-      icon: <FaInstagram className="text-blue-500 text-xl" />,
-      url: "https://instagram.com/weblaud",
-    },
-  ];
-
-  const contactItems: { icon: React.ReactNode; text: string; href?: string }[] =
-    contactInfo
-      ? [
-          {
-            icon: <IoIosMail className="text-primary text-base" />,
-            text: contactInfo.email,
-            href: `mailto:${contactInfo.email}`,
-          },
-          {
-            icon: <IoCallSharp className="text-primary text-base" />,
-            text: contactInfo.phone,
-            href: `tel:${contactInfo.phone.replace(/[^+\d]/g, "")}`,
-          },
-          {
-            icon: <IoLocationSharp className="text-primary text-base" />,
-            text: contactInfo.address,
-            href: `https://www.google.com/maps/search/${encodeURIComponent(contactInfo.address)}`,
-          },
-        ]
-      : [];
-
-  const legalLinks: { label: string; href: string }[] = [
-    { label: "Privacy Policy", href: "/privacy-policy" },
-    { label: "Terms of Service", href: "/terms-of-service" },
-  ];
+  const contactItems = footerContactItems(contactInfo);
 
   return (
     <footer className="bg-black text-white pt-0 pb-10 relative overflow-hidden">
@@ -141,39 +139,27 @@ const Footer: React.FC<FooterProps> = ({ contactInfo }) => {
                 className="h-8 sm:h-10 md:h-12 w-auto"
               />
             </Link>
-            <p className="text-gray-400 font-barlow text-xs sm:text-sm max-w-sm leading-relaxed">
-              Custom operations platforms, B2B web applications, and AI integrations built for high-growth businesses.
+            <p className="max-w-sm font-barlow text-sm font-medium leading-relaxed text-gray-300 sm:text-base">
+              {COMPANY_FOOTER_TAGLINE}
             </p>
 
-            {/* Contact Details */}
-            {contactItems.length > 0 && (
-              <div className="pt-1.5 sm:pt-2 space-y-2">
-                {contactItems.map(({ icon, text, href }, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-2.5 text-xs text-gray-400 font-barlow"
+            <div className="space-y-2.5 border-t border-white/[0.08] pt-3.5 sm:pt-4">
+              {contactItems.map(({ icon, text, href }) => (
+                <div key={href} className="flex items-center gap-2.5 text-xs text-gray-400 font-barlow">
+                  <span className="shrink-0" aria-hidden="true">{icon}</span>
+                  <a
+                    href={href}
+                    className="min-w-0 wrap-break-word rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    <span className="shrink-0">{icon}</span>
-                    {href ? (
-                      <a
-                        href={href}
-                        target={href.startsWith("http") ? "_blank" : undefined}
-                        rel={
-                          href.startsWith("http")
-                            ? "noopener noreferrer"
-                            : undefined
-                        }
-                        className="hover:text-primary transition-colors truncate"
-                      >
-                        {text}
-                      </a>
-                    ) : (
-                      <span className="truncate">{text}</span>
-                    )}
-                  </div>
-                ))}
+                    {text}
+                  </a>
+                </div>
+              ))}
+              <div className="flex max-w-sm items-start gap-2.5 font-barlow text-xs leading-relaxed text-gray-400">
+                <Globe2 className="mt-px size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>{COMPANY_LOCATION_COPY}</span>
               </div>
-            )}
+            </div>
           </div>
 
           {/* Navigation List Columns */}

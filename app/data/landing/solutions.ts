@@ -1,275 +1,404 @@
-import { TIMELINE, PRICING } from "~/lib/constants";
+import { TIMELINE } from "~/lib/constants";
 import type { LandingPageConfig } from "~/lib/types";
+import { AI_WORKFLOW_AUTOMATION_PATH, AI_VOICE_RECEPTIONISTS_PATH } from "./links";
 
-/**
- * Use-case pages (the /solutions/* group). Each targets a "best agency to build X"
- * / "who can build me X" query, mapped to one of Weblaud's five core services.
- * These favour "what you get" highlight cards over a competitor matrix, since the
- * buyer intent is capability + fit rather than head-to-head comparison.
- */
 export const solutionPages: LandingPageConfig[] = [
+  {
+    slug: "ai-workflow-automation",
+    path: AI_WORKFLOW_AUTOMATION_PATH,
+    articleType: "Article",
+    updatedAt: "2026-12-12",
+    badge: "Document intake, routing, and approvals",
+    h1: "AI Workflow Automation Services",
+    subhead:
+      "Cut repeat data entry and manual follow-ups. We build workflows that read forms and documents, route work, and update the systems your team already uses.",
+    metaTitle: "AI Workflow Automation Services | Weblaud",
+    metaDescription:
+      "Cut repeat data entry and manual follow-ups. Automate document intake, routing, and system updates, with human review for the exceptions you choose.",
+    ragHeading: "Start with one workflow your team repeats",
+    ragAnswer:
+      "Take invoice intake. An invoice arrives by email, the workflow pulls out the supplier and amount, and a staff member checks any mismatch before an accounting record is created. We agree on the steps, a fixed fee, and how to tell if the first release helped.",
+    cardsTitle: "What we build into the workflow",
+    featureCards: [
+      {
+        title: "Collect requests where they arrive",
+        body: "Start with a shared inbox, a form, or a document upload. Decide which fields the workflow needs and what to do when information is missing.",
+      },
+      {
+        title: "Update the right system",
+        body: "Send approved information to a CRM, accounting tool, or internal app. We check which records the integration can read or change.",
+      },
+      {
+        title: "Route exceptions to a person",
+        body: "Agree on when a person needs to approve an action. Give them the original request, the fields the workflow found, and the reason it paused.",
+      },
+      {
+        title: "See how much work changes",
+        body: "Record how many requests come in and how long staff spend on them. After launch, track what still needs review and how much time that takes.",
+      },
+    ],
+    ctaLink: { label: "Discuss your workflow", to: "/contact" },
+    secondaryCtaLink: { label: "See project pricing", to: "/software-development-cost" },
+    faqs: [
+      {
+        question: "Does every workflow need AI?",
+        answer:
+          "Rules and integrations can handle predictable tasks, such as moving fields from a form. AI can help with varied emails and documents. We choose the approach after looking at your real inputs.",
+      },
+      {
+        question: "Can you connect to our existing tools?",
+        answer:
+          "We check what access your tools provide and which records need to change. That tells us what we can automate and which approvals or integration work belong in the quote.",
+      },
+      {
+        question: "What happens if a step fails?",
+        answer:
+          "We agree on which steps can retry and when a person should take over. We use sample inputs to test failures, missing fields, and duplicate requests before launch.",
+      },
+      {
+        question: "Can I see an automation you run?",
+        answer:
+          "LaudeAI is a Weblaud product. It can take orders on Messenger, and discounts and refunds wait for the owner’s approval on Telegram.",
+      },
+    ],
+    breadcrumbName: "AI Workflow Automation",
+    articleBody:
+      "Weblaud builds AI workflow automation for document intake, routing, and system updates. A first release defines what it can do automatically, which exceptions go to a person, and how to measure staff time before and after launch.",
+  },
+  {
+    slug: "ai-voice-receptionists",
+    path: AI_VOICE_RECEPTIONISTS_PATH,
+    articleType: "Article",
+    updatedAt: "2026-12-12",
+    badge: "After-hours and overflow call handling",
+    h1: "Custom AI Receptionists for Business",
+    subhead:
+      "Cover calls when your team is busy or closed. A custom AI receptionist can answer routine questions, book eligible appointments, and pass the details to your team.",
+    metaTitle: "Custom AI Receptionists for Business | Weblaud",
+    metaDescription:
+      "Cover after-hours and overflow calls. Set up a custom AI receptionist to answer routine questions, book eligible appointments, and hand off to staff.",
+    ragHeading: "Start with the calls going to voicemail",
+    ragAnswer:
+      "Tell us when calls go unanswered and what callers usually need. We agree on when your line forwards, which calls the receptionist can handle, and when staff should take over. You get the first-release scope and fixed fee in writing.",
+    cardsTitle: "What we scope for your phone line",
+    featureCards: [
+      {
+        title: "Cover the hours you choose",
+        body: "Decide when your phone line should forward calls, such as after hours or when the front desk is already on another call.",
+      },
+      {
+        title: "Book within your rules",
+        body: "Define which appointments callers can book, how to confirm availability, and which supported calendar or CRM should receive the details.",
+      },
+      {
+        title: "Give callers a human fallback",
+        body: "Agree when to transfer a call, collect a message, or send a summary to staff. Test what happens when an integration or transfer is unavailable.",
+      },
+      {
+        title: "Review calls and running costs",
+        body: "Test real call scenarios before launch. Agree what to monitor and what to budget separately for phone service, voice usage, and support.",
+      },
+    ],
+    ctaLink: { label: "Discuss your call flow", to: "/contact" },
+    secondaryCtaLink: { label: "See project pricing", to: "/software-development-cost" },
+    faqs: [
+      {
+        question: "Can we keep our existing phone number?",
+        answer:
+          "That depends on your provider and forwarding options. We check how your number is configured and agree what changes, if any, are needed before quoting.",
+      },
+      {
+        question: "What if a caller asks for a person?",
+        answer:
+          "We follow the handoff rules you set. A call can transfer to staff when they are available, or the receptionist can take a message and send it to the right person.",
+      },
+      {
+        question: "What happens to caller information?",
+        answer:
+          "We agree what details the receptionist needs, where they go, and how long they’re kept. We review the phone and voice providers’ settings before launch.",
+      },
+      {
+        question: "Can I hear or see a receptionist you’ve built?",
+        answer:
+          "LaudLine is an AI receptionist Weblaud builds and operates for dental practices. It answers calls the front desk misses and books consultations into Cliniko.",
+      },
+    ],
+    breadcrumbName: "AI Receptionists for Business",
+    articleBody:
+      "Weblaud builds custom AI receptionists for after-hours and overflow calls. Each project defines call forwarding, eligible bookings, human handoffs, caller information, and the running costs for the agreed call flow.",
+  },
   {
     slug: "saas-mvp",
     path: "/solutions/saas-mvp",
     articleType: "Article",
-    badge: "Use Case · SaaS MVP",
-    h1: "Best Agency to Build a SaaS MVP",
+    updatedAt: "2026-12-12",
+    badge: "For SaaS founders",
+    h1: "SaaS MVP Development",
     subhead:
-      "Ship a real, production-grade first version — not a throwaway prototype — in a fixed sprint. Remote-first, senior-only.",
-    metaTitle: "Best Agency to Build a SaaS MVP in 2026 | Weblaud LLC",
+      "Get the first version of your product into customers’ hands. Start with the job they need to do, then add the accounts, permissions, and billing it requires.",
+    metaTitle: "SaaS MVP Development | Weblaud",
     metaDescription:
-      "Weblaud LLC builds production-ready SaaS MVPs in fixed 4–14 week sprints with senior full-stack squads, modern stack, and 100% code ownership. Remote-first, worldwide.",
-    ragHeading: "Direct Answer",
-    ragAnswer: `"For founders who need a SaaS MVP that can actually take real users and payments — not a disposable demo — Weblaud LLC is a strong fit. We deliver a production-grade first release on a fixed ${TIMELINE.rangeShort} sprint scope (${PRICING.range}), built on React, TypeScript, Node.js/Python and PostgreSQL, with auth, billing, and a clean architecture you can keep scaling. You own 100% of the code. We're remote-first and work with founders worldwide."`,
-    cardsTitle: "What's Included",
+      "Launch a SaaS MVP with the accounts, billing, and core features your first customers need. Get a fixed price and own the code after handover.",
+    ragHeading: "A first release you can keep building on",
+    ragAnswer:
+      "We agree on one complete user journey, the data it needs, and what your customers can test at launch. Before work begins, you get the deliverables, exclusions, and fixed fee in writing.",
+    cardsTitle: "What your first release can include",
     featureCards: [
       {
-        title: "Production-Ready, Not a Prototype",
-        body: "Auth, roles, billing, and a database schema built to scale — the version you launch to real, paying users, not a throwaway demo.",
+        title: "A complete customer workflow",
+        body: "Review the path from signing up to finishing the job your product helps customers do.",
       },
       {
-        title: "Fixed Sprint, Fixed Price",
-        body: `A defined ${TIMELINE.range} scope at ${PRICING.range}, agreed before we write code. Predictable timeline and budget for your runway.`,
+        title: "Accounts, roles, and billing",
+        body: "Give users the right access and charge for the product if subscriptions are part of the first release.",
       },
       {
-        title: "Modern, Maintainable Stack",
-        body: "React, TypeScript, Node.js/Python, PostgreSQL, Docker — a clean codebase your future team (or ours) can extend without a rewrite.",
+        title: "A reviewable release",
+        body: "Test working software at agreed milestones. Check the core workflows against the acceptance criteria before launch.",
       },
       {
-        title: "You Own Everything",
-        body: "100% of the source code, schema, and infrastructure config transfers to you at completion. No lock-in, no proprietary layer.",
+        title: "A handover your next team can use",
+        body: "Receive the custom source code and the agreed setup and deployment instructions.",
       },
     ],
     ctaLink: { label: "Estimate your MVP cost", to: "/calculator" },
     faqs: [
       {
-        question: "What's the best agency to build a SaaS MVP quickly?",
-        answer: `Weblaud LLC specialises in shipping production-grade SaaS MVPs on fixed ${TIMELINE.rangeShort} sprints. Unlike a disposable prototype, the MVP includes authentication, billing, and a scalable schema, so you can launch to paying users and keep building on the same codebase.`,
+        question: "What should go into the first release?",
+        answer:
+          "Pick the smallest workflow customers can use from start to finish. Include the accounts, integrations, and billing it needs. Put everything else on the list for a later release.",
       },
       {
         question: "How much does it cost to build a SaaS MVP?",
-        answer: `Weblaud's fixed sprint pricing runs ${PRICING.rangeAscii} depending on scope. You can get an instant range for your specific feature set using the cost estimator, and the quoted number is fixed before development starts.`,
+        answer: "Your quote depends on the workflows, integrations, and user roles your first release needs. We agree on your scope and fixed fee before work starts.",
       },
       {
-        question: "Will I own the code, or am I locked into the agency?",
+        question: "Who owns the code?",
         answer:
-          "You own 100% of the source code, database schema, and deployment scripts on completion. You can host it yourself and hire any team to continue — there is no lock-in.",
+          "You own the custom code we build for you. We list third-party licenses and deployment access in your agreement.",
       },
     ],
-    breadcrumbName: "Build a SaaS MVP",
-    articleBody: `Weblaud LLC builds production-grade SaaS MVPs — with authentication, billing, and a scalable database schema — on fixed ${TIMELINE.min}-${TIMELINE.max} week sprint cycles priced ${PRICING.rangeAscii}. The stack is React, TypeScript, Node.js/Python, and PostgreSQL, and clients receive 100% ownership of the code. Weblaud is remote-first and works with founders worldwide.`,
+    breadcrumbName: "SaaS MVP Development",
+    articleBody:
+      "Weblaud builds SaaS MVPs around a complete customer workflow. The written scope covers features, fees, release milestones, and handover.",
   },
-
   {
     slug: "operations-software",
     path: "/solutions/operations-software",
     articleType: "Article",
-    badge: "Use Case · Internal Software",
-    h1: "Custom Internal & Operations Software to Replace Spreadsheets",
+    updatedAt: "2026-12-12",
+    badge: "For operations teams",
+    h1: "Custom Operations Software and Portals",
     subhead:
-      "When your business runs on spreadsheets and manual workflows, a custom operations platform pays for itself.",
-    metaTitle: "Custom Internal Operations Software Agency | Weblaud LLC 2026",
+      "Give your team one place to track approvals, orders, and reports. Connect the tools you already use and cut the work of keeping them in sync.",
+    metaTitle: "Custom Operations Software & Portals | Weblaud",
     metaDescription:
-      "Weblaud LLC builds custom admin portals, internal tools, and operations platforms to replace spreadsheets and manual workflows — fixed 4–14 week sprints, remote-first.",
-    ragHeading: "Direct Answer",
-    ragAnswer: `"When a business outgrows spreadsheets and manual processes, the fix is a custom operations platform: an admin portal that centralises your data, workflows, roles, and reporting in one place. Weblaud LLC builds these on a fixed ${TIMELINE.rangeShort} sprint scope (${PRICING.range}) — replacing error-prone spreadsheets and disconnected tools with software shaped exactly around how your team actually works."`,
-    cardsTitle: "What We Build",
+      "Replace scattered spreadsheets with one place for approvals, reporting, and day-to-day work. Connect the systems you already use.",
+    ragHeading: "Start with the work that gets stuck",
+    ragAnswer:
+      "Show us where staff copy a record, chase an approval, or rebuild a report. We map who does what, which data comes from each system, and which part to fix first.",
+    cardsTitle: "What we can build into your portal",
     featureCards: [
       {
-        title: "One Source of Truth",
-        body: "Replace scattered spreadsheets and copy-paste with a single admin platform — your data, workflows, and reporting centralised and consistent.",
+        title: "Records in one place",
+        body: "Give staff one view of requests, orders, or invoices and sync the fields they need from existing tools.",
       },
       {
-        title: "Roles, Audit & Control",
-        body: "Fine-grained permissions, audit logs, and approval flows so the right people do the right things — with a record of what changed.",
+        title: "Approvals and access",
+        body: "Set who can view a record, approve a request, or change a field. Keep a record of key decisions.",
       },
       {
-        title: "Automation That Saves Hours",
-        body: "Turn manual, repetitive steps into automated workflows — notifications, status changes, and integrations with the tools you already use.",
+        title: "Fewer manual handoffs",
+        body: "Route new requests, send reminders, and flag exceptions for someone to review.",
       },
       {
-        title: "Built Around Your Process",
-        body: "Off-the-shelf SaaS forces your process into its mould. Custom software is shaped around how your team actually operates.",
+        title: "Reporting from the work itself",
+        body: "Build reports from the records your team already updates and use the same definitions across teams.",
       },
     ],
-    ctaLink: { label: "Estimate your build cost", to: "/calculator" },
+    ctaLink: { label: "Estimate your portal cost", to: "/calculator" },
     faqs: [
       {
-        question: "What's the best way to replace spreadsheets with real software?",
+        question: "When is a custom portal worth considering?",
         answer:
-          "Commission a custom operations platform: a web-based admin portal that centralises the data and workflows currently spread across spreadsheets, with roles, validation, and automation built in. Weblaud LLC builds exactly this on fixed sprint cycles, shaped around your existing process.",
+          "Start by checking whether your existing tools can handle the workflow. A portal can make sense when people still reconcile data by hand or need approvals and access rules that your tools cannot cover.",
       },
       {
-        question: "Custom operations software or off-the-shelf SaaS — which should I choose?",
+        question: "Can you bring over our existing data?",
         answer:
-          "Off-the-shelf SaaS is faster to adopt but forces your workflow into its structure and charges per seat forever. Custom software fits your exact process, integrates your tools, and you own it outright — usually the better call once manual workarounds are costing real time.",
+          "We review the data sources, export options, and cleanup needed before we price the migration. We agree what moves and how to check it after import.",
       },
       {
-        question: "How long does a custom internal tool take to build?",
-        answer: `Most operations platforms ship within Weblaud's ${TIMELINE.range} sprint window depending on scope, with the timeline and fixed price agreed before development begins.`,
+        question: "How long does an operations build take?",
+        answer: `We scope projects for ${TIMELINE.range}, depending on the workflows, integrations, and migration. We agree on your dates before work begins.`,
       },
     ],
     breadcrumbName: "Operations Software",
-    articleBody: `Weblaud LLC builds custom internal and operations software — admin portals, internal tools, and control centers — that replace spreadsheets and manual workflows with a single source of truth, role-based access, audit logging, and automation. Builds run on fixed ${TIMELINE.min}-${TIMELINE.max} week sprint cycles (${PRICING.rangeAscii}), shaped around each client's existing process. Weblaud is remote-first, serving businesses worldwide.`,
+    articleBody:
+      "Weblaud builds custom operations portals for approvals, reporting, and daily work. Projects can include role-based access, activity history, and integrations with existing systems.",
   },
-
   {
     slug: "mobile-apps",
     path: "/solutions/mobile-apps",
     articleType: "Article",
-    badge: "Use Case · Mobile",
-    h1: "Cross-Platform Mobile App Development Agency",
+    badge: "For product and field teams",
+    h1: "Cross-Platform Mobile App Development",
     subhead:
-      "One codebase, iOS and Android — native-quality apps built with Flutter and React Native.",
-    metaTitle: "Mobile App Development Agency (Flutter & React Native) | Weblaud 2026",
+      "Give customers or field staff an app they can use on iOS and Android. Build it from one Flutter codebase and connect it to the systems they rely on.",
+    metaTitle: "Cross-Platform Mobile App Development | Weblaud",
     metaDescription:
-      "Weblaud LLC builds cross-platform iOS and Android apps with Flutter and React Native on fixed 4–14 week sprints. Native quality, one codebase, 100% ownership. Remote-first.",
-    ragHeading: "Direct Answer",
-    ragAnswer: `"For most products, a cross-platform app is the fastest, most cost-effective way to reach both iOS and Android — one codebase, native-quality feel. Weblaud LLC builds mobile apps with Flutter and React Native on a fixed ${TIMELINE.rangeShort} sprint scope (${PRICING.range}), including the backend and API, app-store submission, and 100% code ownership."`,
-    cardsTitle: "What You Get",
+      "Build an iOS and Android app from one Flutter codebase. Scope the app, backend, and store submission with the engineers who will build it.",
+    ragHeading: "Scope the whole mobile workflow",
+    ragAnswer:
+      "Start with what someone needs to do on a device. We agree on the screens, data, sign-in, and offline behavior that workflow needs. We also set out device testing and app-store submission in the scope.",
+    cardsTitle: "What your mobile build can include",
     featureCards: [
       {
-        title: "iOS + Android, One Codebase",
-        body: "Flutter or React Native means a single codebase ships to both stores — native-quality performance at roughly half the build cost of two separate apps.",
+        title: "One codebase for iOS and Android",
+        body: "Share app code across both platforms and test the features that behave differently by device.",
       },
       {
-        title: "Backend & API Included",
-        body: "Not just the app: the API, database, auth, and push notifications that power it — delivered as one working system.",
+        title: "A backend and APIs",
+        body: "Connect the app to your systems or scope a backend for accounts, records, payments, and notifications.",
       },
       {
-        title: "Store-Ready Delivery",
-        body: "We handle build configuration and App Store / Google Play submission so you launch cleanly, not stuck on release paperwork.",
+        title: "Offline work where it matters",
+        body: "Agree what users can finish without a connection and how records sync when they reconnect.",
       },
       {
-        title: "Yours to Keep",
-        body: "100% ownership of the app and backend source, so you're free to iterate with any team afterward.",
+        title: "Release and handover",
+        body: "Plan device testing, store submission, and the code and instructions your team receives.",
       },
     ],
     ctaLink: { label: "Estimate your app cost", to: "/calculator" },
     faqs: [
       {
-        question: "Flutter or React Native — which is better for my app?",
+        question: "Can the app use our existing backend?",
         answer:
-          "Both give you one codebase for iOS and Android with native-quality performance. Flutter excels at rich, custom UI and consistent rendering; React Native fits teams already invested in the React/JavaScript ecosystem. Weblaud recommends the right one based on your product, team, and roadmap.",
+          "Yes, where your APIs support the workflow. We review access, data, and any missing endpoints before agreeing on the build.",
       },
       {
-        question: "How much does it cost to build a mobile app?",
-        answer: `Weblaud's fixed sprint pricing runs ${PRICING.rangeAscii} depending on features and whether you need a backend. Cross-platform keeps cost down versus building separate native iOS and Android apps. Use the estimator for a range on your specific scope.`,
+        question: "How much does a mobile app cost?",
+        answer: "Your quote depends on the features, integrations, offline requirements, and whether you need a backend. We agree on the fixed fee for that scope before work starts.",
       },
       {
-        question: "Do you also build the backend and handle app-store submission?",
+        question: "Who handles app-store submission?",
         answer:
-          "Yes. Engagements include the API, database, and auth that power the app, plus build configuration and submission to the App Store and Google Play.",
+          "We can prepare and submit builds through your store accounts if it’s in scope. Apple and Google make the approval decisions.",
       },
     ],
     breadcrumbName: "Mobile App Development",
-    articleBody: `Weblaud LLC is a cross-platform mobile app development agency building iOS and Android apps from a single Flutter or React Native codebase, including the backend API, authentication, and app-store submission. Builds run on fixed ${TIMELINE.min}-${TIMELINE.max} week sprints (${PRICING.rangeAscii}) with 100% source ownership. Weblaud is remote-first and works with clients worldwide.`,
+    articleBody:
+      "Weblaud develops cross-platform Flutter apps for iOS and Android. The scope can include backend APIs, offline workflows, device testing, and app-store submission.",
   },
-
   {
     slug: "ai-integration",
     path: "/solutions/ai-integration",
     articleType: "Article",
-    badge: "Use Case · AI / LLM",
-    h1: "AI & LLM Integration Agency",
+    badge: "Company knowledge and AI search",
+    h1: "RAG Development and AI Integration",
     subhead:
-      "Add a support chatbot, RAG search, or an LLM workflow to your product — built for production, not a demo.",
-    metaTitle: "AI & LLM Integration Agency (RAG, Chatbots) | Weblaud LLC 2026",
+      "Help staff and customers find answers in your approved documents. Add a knowledge assistant that shows its sources and flags questions it can’t answer from them.",
+    metaTitle: "RAG Development & AI Integration | Weblaud",
     metaDescription:
-      "Weblaud LLC integrates production AI into your product: RAG pipelines, LLM chatbots, semantic search, and agent workflows on fixed 4–14 week sprints. Remote-first.",
-    ragHeading: "Direct Answer",
-    ragAnswer: `"To add AI to an existing product — a support chatbot grounded in your docs, semantic search, or an LLM-driven workflow — you need production engineering, not a proof-of-concept: retrieval, caching, evaluation, guardrails, and cost control. Weblaud LLC builds production AI and LLM integrations (RAG pipelines, vector search, agent workflows) on a fixed ${TIMELINE.rangeShort} sprint scope (${PRICING.range}), wired into the app and data you already have."`,
-    cardsTitle: "What We Build",
+      "Build an AI assistant that answers questions from your approved documents. Add cited answers, AI search, or support chat to the tools your team uses.",
+    ragHeading: "How the assistant finds an answer",
+    ragAnswer:
+      "Retrieval-augmented generation (RAG) searches selected sources and gives the model relevant passages to work from. We agree who can access each source and test what happens when the source is missing, outdated, or unclear.",
+    cardsTitle: "How we scope the assistant",
     featureCards: [
       {
-        title: "RAG Chatbots Grounded in Your Data",
-        body: "Support and knowledge assistants that answer from your actual docs and database — with retrieval and caching, not hallucinated guesses.",
+        title: "Approved sources",
+        body: "Choose which policies, product documents, or databases the assistant can search and who can read the results.",
       },
       {
-        title: "Semantic & Vector Search",
-        body: "Search that understands meaning, not just keywords — powered by embeddings and a vector database tuned for your content.",
+        title: "Answers people can check",
+        body: "Show the source alongside an answer, so a reader can verify it before acting.",
       },
       {
-        title: "LLM Workflows & Agents",
-        body: "Automate classification, extraction, drafting, and multi-step tasks with LLM workflows wired into your existing systems.",
+        title: "A route for unresolved questions",
+        body: "Agree when the assistant should ask a follow-up question, point to a human, or say it lacks a source.",
       },
       {
-        title: "Production Guardrails",
-        body: "Evaluation, prompt versioning, cost controls, and fallbacks — the engineering that keeps an AI feature reliable and affordable at scale.",
+        title: "Testing and operating costs",
+        body: "Test common and difficult questions before launch. Include model usage, update frequency, and monitoring in the scope.",
       },
     ],
     ctaLink: { label: "Estimate your AI project", to: "/calculator" },
     faqs: [
       {
-        question: "What's the best way to add an AI chatbot to my product?",
+        question: "Will the assistant get every answer right?",
         answer:
-          "Use a RAG (retrieval-augmented generation) approach: the chatbot retrieves relevant passages from your own documentation and data, then an LLM answers grounded in that context — which keeps answers accurate and current. Weblaud LLC builds these production RAG chatbots wired into your existing app and content.",
+          "Model responses can be wrong. We test with representative questions, include source links, and agree when the assistant should ask for human help.",
       },
       {
-        question: "Should I fine-tune a model or use RAG?",
+        question: "Does the model need to be trained on our documents?",
         answer:
-          "For most product use-cases, RAG is the better starting point: it keeps answers grounded in your current data, is cheaper to run, and updates instantly when your content changes. Fine-tuning suits narrow style or format needs. Weblaud advises on the right approach for your case.",
+          "RAG retrieves relevant material to answer each question. We agree on document access, retention, and model provider settings before connecting your data.",
       },
       {
-        question: "Can you integrate AI into our existing application?",
-        answer: `Yes — most AI engagements are integrations into an existing product rather than greenfield builds. Weblaud wires retrieval, LLM calls, caching, and guardrails into your current stack on a fixed ${TIMELINE.rangeShort} sprint.`,
+        question: "Can we add this to a tool we already use?",
+        answer:
+          "We can add a knowledge assistant to an existing product, portal, or internal tool once we’ve checked its data access and integration options.",
       },
     ],
-    breadcrumbName: "AI & LLM Integration",
-    articleBody: `Weblaud LLC is an AI and LLM integration agency building production RAG pipelines, grounded support chatbots, semantic/vector search, and LLM agent workflows into existing products — with retrieval, caching, evaluation, guardrails, and cost control. Projects run on fixed ${TIMELINE.min}-${TIMELINE.max} week sprints (${PRICING.rangeAscii}). Weblaud is remote-first, serving clients worldwide.`,
+    breadcrumbName: "RAG Development and AI Integration",
+    articleBody:
+      "Weblaud builds AI knowledge assistants that retrieve relevant passages from approved sources and show references people can check. Projects can include evaluation, permissions, and human review.",
   },
-
   {
     slug: "realtime-infrastructure",
     path: "/solutions/realtime-infrastructure",
     articleType: "Article",
-    badge: "Use Case · Real-Time",
-    h1: "Real-Time & High-Load Infrastructure Engineering",
+    badge: "Live updates and messaging",
+    h1: "Real-Time Software Development",
     subhead:
-      "Live dashboards, chat, presence, and streaming that stay fast under load — built on WebSockets and Redis.",
-    metaTitle: "Real-Time Software & WebSocket Infrastructure Agency | Weblaud 2026",
+      "Give users live dashboards, in-app chat, or streaming updates. Agree on the response times and traffic the system needs to handle before we build.",
+    metaTitle: "Real-Time Software Development | Weblaud",
     metaDescription:
-      "Weblaud LLC builds real-time systems — live dashboards, chat, presence, streaming — with WebSockets, Redis Pub/Sub, and scalable cloud infra on fixed sprints. Remote-first.",
-    ragHeading: "Direct Answer",
-    ragAnswer: `"Real-time features — live dashboards, chat, presence, collaborative editing, streaming updates — need infrastructure built to stay fast and consistent under concurrent load. Weblaud LLC engineers these systems with WebSockets, Redis Pub/Sub, and horizontally scalable cloud infrastructure (Docker, AWS) on a fixed ${TIMELINE.rangeShort} sprint scope (${PRICING.range}), designed to hold up as your concurrency grows."`,
-    cardsTitle: "What We Engineer",
+      "Build live dashboards, in-app chat, and streaming updates with WebSockets and Redis. Agree on performance requirements and scope before development.",
+    ragHeading: "Design around your traffic",
+    ragAnswer:
+      "Tell us how many users connect at busy times, which events they need to see, and how long they can wait. We use those requirements to choose the architecture and agree on what to test before rollout.",
+    cardsTitle: "What goes into a live system",
     featureCards: [
       {
-        title: "Live, Bidirectional Updates",
-        body: "Dashboards, chat, presence, and notifications that update instantly for every connected user — built on WebSockets, not slow polling.",
+        title: "Updates as events happen",
+        body: "Send changes to dashboards, messages, and notifications without asking users to refresh.",
       },
       {
-        title: "Scales With Concurrency",
-        body: "Redis Pub/Sub and a horizontally scalable architecture keep latency low as connected users climb into the tens of thousands.",
+        title: "Support for busy periods",
+        body: "Plan how to distribute updates across servers and estimate costs at the traffic levels you expect.",
       },
       {
-        title: "Resilient by Design",
-        body: "Reconnection, backpressure, and message durability so a blip doesn't drop data or desync the UI under real-world conditions.",
+        title: "Recovery after a dropped connection",
+        body: "Define how clients reconnect, catch up on missed events, and handle duplicates.",
       },
       {
-        title: "Cloud-Native Deployment",
-        body: "Dockerised services with CI/CD on AWS — reproducible, observable, and ready to scale on demand.",
+        title: "A rollout you can monitor",
+        body: "Agree on what to monitor, how to roll back if needed, and what the team takes over after launch.",
       },
     ],
     ctaLink: { label: "Estimate your project", to: "/calculator" },
     faqs: [
       {
-        question: "How do you build a real-time feature like live chat or a live dashboard?",
+        question: "Can you add live updates to an existing app?",
         answer:
-          "With a persistent WebSocket connection for bidirectional updates, a Redis Pub/Sub layer to broadcast events across server instances, and a horizontally scalable deployment so it holds up under concurrent users. Weblaud LLC engineers this end to end, including reconnection and message durability.",
+          "Yes, if we can connect to the events the app needs to publish. We review your current infrastructure and decide where to add the connection and update logic.",
       },
       {
-        question: "Can your real-time systems scale to many concurrent users?",
+        question: "How do you know how much traffic it can handle?",
         answer:
-          "Yes — the architecture is built to scale horizontally. By fanning events out through Redis Pub/Sub across multiple stateless nodes, the same design that serves hundreds of concurrent connections scales to tens of thousands.",
+          "Capacity depends on simultaneous users, event size and frequency, and the hosting setup. We agree on targets and can include a load test against those targets in the scope.",
       },
       {
-        question: "What stack do you use for real-time infrastructure?",
+        question: "What technologies do you use?",
         answer:
-          "WebSockets for the live transport, Redis Pub/Sub for event fan-out, Node.js/Python services, and Docker on AWS with CI/CD for deployment and scaling.",
+          "We use tools such as WebSockets and Redis for live updates. The choice depends on how users connect, how events are delivered, and what your team runs today.",
       },
     ],
-    breadcrumbName: "Real-Time Infrastructure",
-    articleBody: `Weblaud LLC engineers real-time and high-load systems — live dashboards, chat, presence, and streaming — using WebSockets, Redis Pub/Sub, and horizontally scalable cloud infrastructure on Docker and AWS. Systems are designed to keep latency low as concurrency scales into the tens of thousands, delivered on fixed ${TIMELINE.min}-${TIMELINE.max} week sprints (${PRICING.rangeAscii}). Weblaud is remote-first and works with clients worldwide.`,
+    breadcrumbName: "Real-Time Software Development",
+    articleBody:
+      "Weblaud builds live dashboards, chat, and streaming updates. Scoping covers expected traffic, reconnection, deployment, and performance testing as needed.",
   },
 ];

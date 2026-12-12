@@ -1,25 +1,30 @@
-import { useState, useRef, useLayoutEffect, type ReactNode } from "react";
+import { useState, useRef, useLayoutEffect, useId, type ReactNode } from "react";
 import { Link } from "react-router";
 import { motion, useReducedMotion, type Transition } from "framer-motion";
 import { FiPlus, FiCheckCircle } from "react-icons/fi";
-import IconTile from "~/components/ui/icon-tile";
 import SectionBadge from "~/components/ui/section-badge";
 import Discuss from "~/components/aboutUs/discuss";
 import { useBlurAnimation } from "~/hooks/useBlurAnimation";
 import { getBlurAnimationClasses } from "~/lib/animations";
 import type { LandingPageConfig } from "~/lib/types";
+import { landingCtas, landingUpdatedAt } from "~/lib/landing-schema";
+import { formatIsoDate } from "~/lib/dates";
 import { relatedLandingLinks } from "~/data/landing/links";
 import { productPath, productsForLandingPath } from "~/data/product-links";
+import type { AnswerCard } from "~/data/answers";
+import { ANSWERS_PATH } from "~/data/answers/paths";
+import { BUYER_QUESTIONS_COPY } from "~/data/answers/page-copy";
+import { AnswerCardList } from "~/components/answers/AnswerCardList";
 import {
-  Scale,
-  HelpCircle,
   Layers,
   Zap,
   ShieldCheck,
   Clock,
   TrendingUp,
-  Calendar,
   Calculator,
+  CircleHelp,
+  MessageSquare,
+  Scale,
   ArrowRight,
 } from "lucide-react";
 
@@ -48,10 +53,11 @@ export function IntentFaqItem({
   onToggle,
 }: {
   item: { question: string; answer: string };
-  number: string;
+  number?: string;
   isOpen: boolean;
   onToggle: () => void;
 }) {
+  const answerId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState(0);
   const reduce = useReducedMotion();
@@ -68,27 +74,29 @@ export function IntentFaqItem({
 
   return (
     <motion.li
-      layout="position"
+      layout={reduce ? false : "position"}
       initial={false}
       className={`rounded-2xl border bg-[#0e0e0e] transition-colors duration-300 overflow-hidden list-none ${
         isOpen ? "border-primary/50" : "border-[#1f1f1f] hover:border-white/15"
       }`}
     >
       <div className="p-4 md:p-6">
-        <div
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={answerId}
           onClick={onToggle}
-          className="w-full flex items-center justify-between gap-4 cursor-pointer select-none"
+          className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
-          <div className="flex items-center gap-4 min-w-0">
-            <IconTile size="lg" className="shrink-0">
-              <span
-                className={`font-semibold text-xl transition-colors duration-300 ${
-                  isOpen ? "text-primary" : "text-white"
-                }`}
-              >
-                {number}
-              </span>
-            </IconTile>
+          <span className="flex min-w-0 items-center gap-4">
+            <span
+              aria-hidden="true"
+              className={`grid size-12 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-linear-to-b from-[#292929] to-black text-xl font-semibold transition-colors md:size-14 lg:size-16 ${
+                isOpen ? "text-primary" : "text-white"
+              }`}
+            >
+              {number ?? <CircleHelp className="size-5" />}
+            </span>
 
             <span
               className={`font-medium font-barlow text-sm md:text-lg transition-colors duration-300 ${
@@ -97,20 +105,15 @@ export function IntentFaqItem({
             >
               {item.question}
             </span>
-          </div>
+          </span>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
-            className={`w-9 h-9 md:w-10 md:h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors duration-300 cursor-pointer ${
+          <span
+            aria-hidden="true"
+            className={`flex size-9 shrink-0 items-center justify-center rounded-xl border transition-colors duration-300 md:size-10 ${
               isOpen
                 ? "bg-primary/15 border-primary/40 text-primary"
                 : "bg-white/[0.04] border-white/[0.08] text-white/70 hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
             }`}
-            aria-label={isOpen ? "Collapse" : "Expand"}
           >
             <motion.span
               animate={{ rotate: isOpen ? 45 : 0 }}
@@ -119,10 +122,12 @@ export function IntentFaqItem({
             >
               <FiPlus className="text-lg md:text-xl" />
             </motion.span>
-          </button>
-        </div>
+          </span>
+        </button>
 
         <motion.div
+          id={answerId}
+          aria-hidden={!isOpen}
           initial={false}
           animate={{ height: isOpen ? contentHeight : 0 }}
           transition={
@@ -138,9 +143,9 @@ export function IntentFaqItem({
             ref={contentRef}
             animate={{
               opacity: isOpen ? 1 : 0,
-              y: isOpen ? 0 : -8,
+              y: isOpen || reduce ? 0 : -8,
             }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            transition={reduce ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="pt-4 md:pl-[4.5rem]"
           >
             <p className="text-sm md:text-[15px] text-gray-400 font-barlow leading-relaxed">
@@ -156,12 +161,20 @@ export function IntentFaqItem({
 
 export default function IntentLandingPage({
   config,
+  buyerQuestions = [],
   children,
 }: {
   config: LandingPageConfig;
+  /** Buyer answers that belong to this page (from the route's loader). */
+  buyerQuestions?: AnswerCard[];
   children?: ReactNode;
 }) {
+  const updatedAt = landingUpdatedAt(config);
   const columns = config.matrixColumns ?? { weblaud: "Weblaud LLC", other: "Alternative" };
+  const { primary: primaryCta, secondary: secondaryCta } = landingCtas(config);
+  const PrimaryIcon = primaryCta.to === "/calculator" ? Calculator : MessageSquare;
+  const SecondaryIcon = secondaryCta.to === "/calculator" ? Calculator : MessageSquare;
+  const BadgeIcon = config.matrixRows ? Scale : Layers;
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const [heroRef, isHeroVisible] = useBlurAnimation<HTMLDivElement>();
@@ -191,9 +204,8 @@ export default function IntentLandingPage({
           className={`text-center max-w-3xl mx-auto ${getBlurAnimationClasses(isHeroVisible)}`}
         >
           <SectionBadge
-            icon={<Scale className="w-3.5 h-3.5" />}
-            text="Executive Comparison"
-            badgeLabel={config.badge}
+            icon={<BadgeIcon className="size-3.5" aria-hidden="true" />}
+            text={config.badge}
             color="#0a84ff"
             className="mb-4"
           />
@@ -205,32 +217,24 @@ export default function IntentLandingPage({
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            {config.ctaLink ? (
-              <Link
-                to={config.ctaLink.to}
-                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-solid text-white font-barlow font-semibold text-xs sm:text-sm hover:bg-primary-solid-hover transition-all duration-300 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:-translate-y-0.5"
-              >
-                <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/90" />
-                <span>{config.ctaLink.label}</span>
-              </Link>
-            ) : (
-              <Link
-                to="/contact"
-                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-solid text-white font-barlow font-semibold text-xs sm:text-sm hover:bg-primary-solid-hover transition-all duration-300 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:-translate-y-0.5"
-              >
-                <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/90" />
-                <span>Book Technical Discovery</span>
-              </Link>
-            )}
-
             <Link
-              to="/calculator"
-              className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] text-white font-barlow font-semibold text-xs sm:text-sm border border-white/[0.08] hover:border-white/20 transition-all duration-300 hover:-translate-y-0.5"
+              to={primaryCta.to}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-solid px-5 py-2.5 font-barlow text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition-colors hover:bg-primary-solid-hover hover:shadow-blue-500/35 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-safe:transition motion-safe:hover:-translate-y-0.5"
             >
-              <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/90" />
-              <span>Estimate Project Scope</span>
+              <PrimaryIcon className="size-4 text-white/90" aria-hidden="true" />
+              {primaryCta.label}
+            </Link>
+            <Link
+              to={secondaryCta.to}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 py-2.5 font-barlow text-sm font-semibold text-white transition-colors hover:border-white/20 hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-safe:transition motion-safe:hover:-translate-y-0.5"
+            >
+              <SecondaryIcon className="size-4 text-white/90" aria-hidden="true" />
+              {secondaryCta.label}
             </Link>
           </div>
+          <p className="mt-5 font-barlow text-xs text-gray-500">
+            Updated <time dateTime={updatedAt}>{formatIsoDate(updatedAt)}</time>
+          </p>
         </div>
 
         {/* Direct / RAG Answer Box */}
@@ -256,13 +260,6 @@ export default function IntentLandingPage({
           >
             <div className="text-center sm:text-left flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-white/[0.06]">
               <div>
-                <SectionBadge
-                  icon={<Layers className="w-3.5 h-3.5" />}
-                  text="Side-By-Side Breakdown"
-                  badgeLabel="Evaluation"
-                  color="#0a84ff"
-                  className="mb-3"
-                />
                 <h2 className="text-2xl sm:text-3xl font-bold font-barlow text-white tracking-tight">
                   {config.matrixTitle ?? "Detailed Comparison Matrix"}
                 </h2>
@@ -291,9 +288,6 @@ export default function IntentLandingPage({
                     <th className="py-4.5 px-6 text-sm font-bold text-white w-1/3 bg-primary/[0.05] border-x border-primary/20">
                       <div className="flex items-center justify-between">
                         <span className="text-primary">{columns.weblaud}</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30">
-                          Recommended
-                        </span>
                       </div>
                     </th>
                     <th className="py-4.5 px-6 text-xs font-mono font-bold uppercase tracking-wider text-gray-400 w-1/3">
@@ -345,7 +339,6 @@ export default function IntentLandingPage({
                   <div className="p-3.5 rounded-xl bg-primary/[0.06] border border-primary/20 space-y-1">
                     <div className="flex items-center justify-between text-[11px] font-mono font-bold text-primary">
                       <span>{columns.weblaud}</span>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-primary/20">OUR MODEL</span>
                     </div>
                     <div className="flex items-start gap-2 pt-1 text-xs sm:text-sm text-white font-medium font-barlow">
                       <FiCheckCircle className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
@@ -376,13 +369,6 @@ export default function IntentLandingPage({
           >
             {config.cardsTitle && (
               <div>
-                <SectionBadge
-                  icon={<Layers className="w-3.5 h-3.5" />}
-                  text="Key Advantages"
-                  badgeLabel="Why Founders Choose Us"
-                  color="#0a84ff"
-                  className="mb-3"
-                />
                 <h2 className="text-2xl sm:text-3xl font-bold font-barlow text-white tracking-tight">
                   {config.cardsTitle}
                 </h2>
@@ -396,13 +382,10 @@ export default function IntentLandingPage({
                   className="rounded-2xl p-6 sm:p-7 bg-[#0e0e0e] border border-[#1f1f1f] hover:border-primary/40 transition-all duration-500 hover:-translate-y-1 flex flex-col justify-between group"
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-5">
+                    <div className="mb-5" aria-hidden="true">
                       <div className="w-10 h-10 rounded-xl bg-white/[0.03] border border-white/[0.08] group-hover:border-primary/30 group-hover:bg-primary/10 flex items-center justify-center transition-colors duration-300">
                         {getFeatureIcon(idx)}
                       </div>
-                      <span className="font-mono text-xs font-bold text-white/20 group-hover:text-primary transition-colors">
-                        0{idx + 1}
-                      </span>
                     </div>
                     <h3 className="text-base sm:text-lg font-bold font-barlow text-white mb-2 group-hover:text-primary transition-colors">
                       {card.title}
@@ -417,6 +400,32 @@ export default function IntentLandingPage({
           </div>
         )}
 
+        {/* Buyer answers for this service: question, who it fits, price and
+            turnaround. Passes authority to the /answers pages. */}
+        {buyerQuestions.length > 0 && (
+          <section aria-labelledby="buyer-questions" className="space-y-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2
+                  id="buyer-questions"
+                  className="text-2xl sm:text-3xl font-bold font-barlow text-white tracking-tight"
+                >
+                  {BUYER_QUESTIONS_COPY.heading}
+                </h2>
+                <p className="mt-2 text-sm text-gray-400 font-barlow">{BUYER_QUESTIONS_COPY.intro}</p>
+              </div>
+              <Link
+                to={ANSWERS_PATH}
+                className="inline-flex items-center gap-1.5 font-barlow text-sm font-semibold text-primary hover:underline underline-offset-4"
+              >
+                {BUYER_QUESTIONS_COPY.all}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <AnswerCardList cards={buyerQuestions} />
+          </section>
+        )}
+
         {/* Custom Route Children */}
         {children}
 
@@ -427,13 +436,6 @@ export default function IntentLandingPage({
             className={`space-y-6 ${getBlurAnimationClasses(isFaqVisible)}`}
           >
             <div>
-              <SectionBadge
-                icon={<HelpCircle className="w-3.5 h-3.5" />}
-                text="Executive Clarity"
-                badgeLabel="Common Questions"
-                color="#0a84ff"
-                className="mb-3"
-              />
               <h2 className="text-2xl sm:text-3xl font-bold font-barlow text-white tracking-tight">
                 Frequently Asked Questions
               </h2>
@@ -443,7 +445,6 @@ export default function IntentLandingPage({
                 <IntentFaqItem
                   key={idx}
                   item={faq}
-                  number={`0${idx + 1}`}
                   isOpen={openFaq === idx}
                   onToggle={() => setOpenFaq(openFaq === idx ? null : idx)}
                 />
@@ -486,6 +487,10 @@ export default function IntentLandingPage({
               ))}
             </ul>
           </section>
+        )}
+
+        {config.path === "/software-development-cost" && (
+          <p className="text-gray-300">Costing a project for a client? <Link to="/white-label-development" className="text-primary underline">Request a private agency quote</Link> for the work your team needs to hand over.</p>
         )}
 
         {/* Cross-links: without these, most landing pages were reachable only

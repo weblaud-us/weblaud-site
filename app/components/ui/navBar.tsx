@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { isDashboardPath } from "~/lib/dashboard-paths";
 import { HiMenuAlt3, HiX } from "react-icons/hi";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight } from "lucide-react";
 import weblaudLogo from "~/assets/weblaud-logo.svg";
 import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
 import { ThemeToggle } from "~/components/ui/theme-toggle";
@@ -12,35 +12,36 @@ import { WHITE_LABEL_PATH } from "~/lib/constants";
 
 type NavItem = { name: string; href: string; children?: { name: string; href: string; description: string }[] };
 
-// Contact, Free Audit and the client portal live in the drawer's secondary
-// row and the footer; the top level is for people hiring us.
-const NAV_ITEMS: NavItem[] = [
-  { name: "Services", href: "/services" },
-  { name: "For Agencies", href: WHITE_LABEL_PATH },
-  // /projects, not /#work: the home page's featured-work block only renders
-  // when the CMS has published case studies, so the anchor can be missing.
-  { name: "Our Work", href: "/projects" },
-  { name: "Products", href: PRODUCTS_PATH, children: productNavLinks() },
-  { name: "Process", href: "/#process" },
+export const NAV_ITEMS: NavItem[] = [
   {
-    name: "Pricing & Estimator",
+    name: "Services",
+    href: "/services",
+    children: [
+      { name: "All services", href: "/services", description: "AI automation, portals, web and mobile apps" },
+      { name: "For agencies", href: WHITE_LABEL_PATH, description: "Build software under your agency’s brand" },
+    ],
+  },
+  { name: "Work", href: "/projects" },
+  { name: "Products", href: PRODUCTS_PATH, children: productNavLinks() },
+  { name: "How we work", href: "/#process" },
+  {
+    name: "Pricing",
     href: "/software-development-cost",
     children: [
-      { name: "Pricing guide", href: "/software-development-cost", description: "How milestone pricing works" },
-      { name: "Project estimator", href: "/calculator", description: "A ballpark in about two minutes" },
+      { name: "Pricing guide", href: "/software-development-cost", description: "What goes into a fixed project fee" },
+      { name: "Get a budget estimate", href: "/calculator", description: "See a planning range for budget and timing" },
     ],
   },
   { name: "About", href: "/aboutus" },
+];
+
+export const SECONDARY_LINKS = [
+  { name: "Contact", href: "/contact" },
+  { name: "Client login", href: "/portal/login" },
   { name: "Insights", href: "/insights" },
 ];
 
-const SECONDARY_LINKS = [
-  { name: "Contact", href: "/contact" },
-  { name: "Free Audit", href: "/audit" },
-  { name: "Client Login", href: "/portal/login" },
-];
-
-const CTA = { label: "Discuss Your Project", href: "/#discuss" };
+export const PROJECT_DETAILS_LINK = { name: "Send project details", href: "/contact#project-details" };
 
 function isActive(pathname: string, item: { href: string; children?: { href: string }[] }) {
   if (item.href.startsWith("/#")) return false;
@@ -56,6 +57,11 @@ const NavBar = () => {
   const drawerId = useId();
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const openBooking = () => {
+    setIsMobileMenuOpen(false);
+    setIsModalOpen(true);
+  };
 
   // No entrance animation: the navbar used to render hidden (opacity 0 +
   // blur) until hydration flipped it visible, so the logo — the page's
@@ -83,9 +89,11 @@ const NavBar = () => {
   }, [location.key]);
 
   useEffect(() => {
-    document.body.style.overflow = isMobileMenuOpen ? "hidden" : "unset";
+    if (!isMobileMenuOpen) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = overflow;
     };
   }, [isMobileMenuOpen]);
 
@@ -146,7 +154,7 @@ const NavBar = () => {
         <div
           aria-hidden="true"
           onClick={() => setIsMobileMenuOpen(false)}
-          className="xl:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 animate-[fadeIn_0.3s_ease-out]"
+          className="fixed inset-0 z-40 bg-[#000]/55 backdrop-blur-sm motion-safe:animate-[fadeIn_0.3s_ease-out] xl:hidden"
         />
       )}
 
@@ -158,10 +166,10 @@ const NavBar = () => {
       >
         <div className="px-4 sm:px-6 lg:px-8 xl:px-10">
           <div
-            className={`flex items-center justify-between gap-3 transition-all duration-1000 ease-out ${
+            className={`flex items-center justify-between gap-3 bg-card-bg/95 backdrop-blur-xl transition-all duration-500 ease-out ${
               isScrolled
-                ? "bg-[#0e0e0e] border border-light-black/50 rounded-2xl px-3 md:px-5 py-2 shadow-lg shadow-black/50"
-                : "bg-[#0e0e0e] border border-white/[0.08] md:border-light-black rounded-2xl md:rounded-3xl px-3 sm:px-5 py-2 md:py-2.5 shadow-lg shadow-black/40"
+                ? "border border-light-black/80 rounded-2xl px-3 md:px-5 py-2 shadow-[0_6px_24px_rgba(8,20,39,0.12)]"
+                : "border border-white/[0.08] md:border-light-black rounded-2xl md:rounded-3xl px-3 sm:px-5 py-2 md:py-2.5 shadow-[0_12px_40px_rgba(8,20,39,0.12)]"
             }`}
           >
             <Link to="/" aria-label="Weblaud home" className="flex min-h-11 shrink-0 items-center">
@@ -209,12 +217,15 @@ const NavBar = () => {
 
             <div className="flex items-center gap-1.5 sm:gap-2">
               <ThemeToggle />
-              <Link
-                to={CTA.href}
-                className="hidden sm:inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-4 xl:px-5 font-barlow font-semibold text-sm text-white bg-primary-solid hover:bg-primary-solid-hover shadow-[0_2px_12px_rgba(10,132,255,0.4)] hover:shadow-[0_4px_20px_rgba(10,132,255,0.5)] transition-all duration-300"
+              <button
+                type="button"
+                onClick={openBooking}
+                className="hidden min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary-solid px-2.5 font-barlow text-sm font-semibold text-white shadow-[0_2px_12px_rgba(10,132,255,0.35)] transition-all duration-300 hover:bg-primary-solid-hover hover:shadow-[0_4px_20px_rgba(10,132,255,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary min-[375px]:inline-flex sm:px-4 xl:px-5"
               >
-                {CTA.label}
-              </Link>
+                <CalendarDays className="hidden size-4 sm:block" aria-hidden="true" />
+                <span className="sm:hidden">Discuss project</span>
+                <span className="hidden sm:inline">Discuss your project</span>
+              </button>
               <button
                 ref={menuButtonRef}
                 type="button"
@@ -245,7 +256,7 @@ const NavBar = () => {
               <ul className="mb-4 flex flex-col gap-1.5">
                 {NAV_ITEMS.flatMap((item) =>
                   item.children ? item.children.map((child) => ({ name: child.name, href: child.href })) : [item],
-                ).map((link, index) => {
+                ).map((link) => {
                   const active = isActive(location.pathname, link);
                   return (
                     <li key={link.name}>
@@ -261,12 +272,7 @@ const NavBar = () => {
                             : "border-white/5 hover:border-blue-500/40 hover:bg-white/[0.04] text-white",
                         )}
                       >
-                        <span className="flex items-center gap-3">
-                          <span className={cn("text-xs font-mono font-bold", active ? "text-blue-400" : "text-gray-500 group-hover:text-blue-400")}>
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-                          {link.name}
-                        </span>
+                        <span>{link.name}</span>
                         <ChevronRight className={cn("size-4", active ? "text-blue-400" : "text-gray-500")} aria-hidden="true" />
                       </Link>
                     </li>
@@ -289,24 +295,22 @@ const NavBar = () => {
                 ))}
               </ul>
 
-              <div className="flex flex-col gap-2">
-                <Link
-                  to={CTA.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary-solid hover:bg-primary-solid-hover font-barlow font-semibold text-sm text-white transition-colors duration-300"
-                >
-                  {CTA.label}
-                </Link>
+              <div className="grid gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    setIsModalOpen(true);
-                  }}
-                  className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl border border-white/10 hover:border-white/25 bg-white/[0.04] font-barlow font-semibold text-sm text-white transition-colors duration-300"
+                  onClick={openBooking}
+                  className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary-solid font-barlow text-sm font-semibold text-white shadow-[0_4px_16px_rgba(10,132,255,0.25)] transition-colors hover:bg-primary-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  Book a discovery call
+                  <CalendarDays className="size-4" aria-hidden="true" />
+                  Discuss your project
                 </button>
+                <Link
+                  to={PROJECT_DETAILS_LINK.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] font-barlow text-sm font-semibold text-white transition-colors hover:border-primary/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {PROJECT_DETAILS_LINK.name}
+                </Link>
               </div>
             </div>
           </div>
