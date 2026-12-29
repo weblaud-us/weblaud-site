@@ -1,5 +1,7 @@
 import type { MiddlewareFunction } from "react-router";
 import { COMPANY } from "~/lib/constants";
+import { ApiError } from "~/lib/api.server";
+import { articleMarkdown, loadInsight } from "~/lib/insights.server";
 import { IS_REVIEW_BUILD, REVIEW_ROBOTS_HEADER } from "~/lib/review-build";
 import { agentDocForPath, hasAgentDoc, normalizeAgentPath } from "./docs.server";
 import { markdownUrl, renderLiteHtml, renderMarkdown } from "./doc";
@@ -29,6 +31,7 @@ import {
 
 const CACHE_CONTROL = "private, no-store";
 const VARY = "Accept, User-Agent, X-Agent-View";
+const insightPath = /^\/insights\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 /** Set AGENT_VIEW_UA=off to stop serving Markdown by user agent (explicit requests still work). */
 const userAgentNegotiation = () => process.env.AGENT_VIEW_UA !== "off";
@@ -72,6 +75,24 @@ export const agentViewMiddleware: MiddlewareFunction<Response> = async ({ reques
   });
 
   if (choice.view) {
+    const match = insightPath.exec(choice.path);
+    if (match && choice.view === "markdown") {
+      const headers = new Headers({
+        "Cache-Control": CACHE_CONTROL, Vary: VARY, "Content-Type": "text/markdown; charset=utf-8",
+        "X-Content-Type-Options": "nosniff", [AGENT_VIEW_HEADER]: "markdown",
+      });
+      try {
+        const article = await loadInsight(match[1]);
+        headers.set("Link", `<${COMPANY.url}${choice.path}>; rel="canonical"`);
+        if (IS_REVIEW_BUILD) headers.set("X-Robots-Tag", REVIEW_ROBOTS_HEADER);
+        logCrawler(visitor, url.pathname, "markdown", 200);
+        return new Response(request.method === "HEAD" ? null : articleMarkdown(article), { headers });
+      } catch (error) {
+        const status = error instanceof ApiError && error.status === 404 ? 404 : 503;
+        logCrawler(visitor, url.pathname, "markdown", status);
+        return new Response(request.method === "HEAD" ? null : status === 404 ? "Not found" : "Unavailable", { status, headers });
+      }
+    }
     const doc = await agentDocForPath(choice.path);
     if (doc) {
       const markdown = choice.view === "markdown";
@@ -102,7 +123,7 @@ export const agentViewMiddleware: MiddlewareFunction<Response> = async ({ reques
   logCrawler(visitor, url.pathname, "html", response.status);
 
   const isHtml = response.headers.get("Content-Type")?.includes("text/html");
-  if (!isHtml || !hasAgentDoc(url.pathname)) return response;
+  if (!response.ok || !isHtml || (!hasAgentDoc(url.pathname) && !insightPath.test(url.pathname))) return response;
 
   const canonical = `${COMPANY.url}${normalizeAgentPath(url.pathname)}`;
   const headers = new Headers(response.headers);

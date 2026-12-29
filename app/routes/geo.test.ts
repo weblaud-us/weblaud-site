@@ -110,6 +110,17 @@ describe("structured data", () => {
     expect(site).toMatchObject({ "@id": "https://weblaud.com/#website", name: "Weblaud", publisher: { "@id": org["@id"] } });
   });
 
+  it("publishes cybersecurity as a service without an estimated price", () => {
+    const page = getSolutionPage("cybersecurity")!;
+    const meta = buildLandingMeta(page, { serviceRange: serviceRangeForPath(page.path) });
+    const url = "https://weblaud.com/solutions/cybersecurity";
+    expect(meta).toContainEqual({ tagName: "link", rel: "canonical", href: url });
+    const service = ldEntries(meta).find((entry) => entry["@type"] === "Service");
+    expect(service).toMatchObject({ name: "Cybersecurity", url });
+    expect(service).not.toHaveProperty("offers");
+    expect(priceRows().some((row) => row.path === page.path)).toBe(false);
+  });
+
   it("adds a Service offer with the visible price range to service pages, and dates every landing page", () => {
     const page = getSolutionPage("ai-voice-receptionists")!;
     const meta = buildLandingMeta(page, { serviceRange: serviceRangeForPath(page.path) });

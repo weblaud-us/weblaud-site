@@ -1,3 +1,4 @@
+import { DEFAULT_DISCUSSION } from "~/components/aboutUs/discuss";
 /**
  * Builds the agent view (lib/agent-view/doc.ts) of every page that has one:
  * /answers, each answer, every landing page and each product page. Each
@@ -6,7 +7,7 @@
  * Pages built from components and CMS data (home, services, about) have no
  * agent view and are served as HTML.
  */
-import type { ContactInfo, Insight, LandingPageConfig } from "~/lib/types";
+import type { ContactInfo, DiscussionCopy, Insight, LandingPageConfig } from "~/lib/types";
 import { fetchOptional } from "~/lib/api.server";
 import { BOOKING_URL, COMPANY, COMPANY_FOOTER_TAGLINE, COMPANY_LOCATION_COPY, WHITE_LABEL_PATH } from "~/lib/constants";
 import { NAV_ITEMS, PROJECT_DETAILS_LINK, SECONDARY_LINKS } from "~/components/ui/navBar";
@@ -58,22 +59,17 @@ function jsonLdFrom(meta: Array<Record<string, unknown>>) {
   return [buildSiteJsonLd(), ...meta.filter((entry) => "script:ld+json" in entry).map((entry) => entry["script:ld+json"])];
 }
 
-/** The closing "Tell us what you're building." section (components/aboutUs/discuss.tsx). */
-const DISCUSS_BLOCKS: AgentBlock[] = [
-  { type: "heading", text: "Tell us what you're building." },
-  {
-    type: "paragraph",
-    text: "Talk to a senior engineer about the work you want to fix and what a first release could cover.",
-  },
-  {
-    type: "links",
-    items: [
-      { label: "Book a call", url: BOOKING_URL },
-    ],
-  },
-  { type: "paragraph", text: "Not ready to talk?" },
-  { type: "links", items: [{ label: "Get a free website audit", url: abs("/audit") }] },
-];
+function discussionBlocks(copy: DiscussionCopy = DEFAULT_DISCUSSION): AgentBlock[] {
+  return [
+    { type: "heading", text: `${copy.heading} ${copy.highlight}` },
+    { type: "paragraph", text: copy.description },
+    { type: "links", items: [{ label: "Book a call", url: BOOKING_URL }] },
+    { type: "paragraph", text: "Not ready to talk?" },
+    { type: "links", items: [{ label: copy.alternative.label, url: abs(copy.alternative.to) }] },
+  ];
+}
+
+const DISCUSS_BLOCKS = discussionBlocks();
 
 const answerItems = (cards: AnswerCard[], withFacts = true) =>
   cards.map((card) => ({
@@ -219,6 +215,12 @@ function landingDoc(config: LandingPageConfig): AgentDoc {
     if (config.cardsTitle) blocks.push({ type: "heading", text: config.cardsTitle });
     blocks.push({ type: "cards", items: config.featureCards });
   }
+  if (config.serviceOptions) {
+    blocks.push(
+      { type: "heading", text: config.serviceOptions.heading },
+      { type: "cards", items: config.serviceOptions.items },
+    );
+  }
   if (buyerQuestions.length) {
     blocks.push(
       { type: "heading", text: BUYER_QUESTIONS_COPY.heading },
@@ -272,7 +274,7 @@ function landingDoc(config: LandingPageConfig): AgentDoc {
   blocks.push(
     { type: "heading", text: "Keep exploring" },
     { type: "links", items: relatedLandingLinks(config.path).map((link) => ({ label: link.label, url: abs(link.path) })) },
-    ...DISCUSS_BLOCKS,
+    ...discussionBlocks(config.discussion),
   );
 
   const serviceRange = serviceRangeForPath(config.path);

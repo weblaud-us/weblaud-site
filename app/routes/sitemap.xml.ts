@@ -34,7 +34,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     status: 200,
     headers: {
       "Content-Type": "application/xml",
-      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+      "Cache-Control": "no-store",
     },
   });
 };
@@ -50,6 +50,10 @@ async function buildSitemap(baseUrl: string) {
   // content changes significantly.
   const defaultLastmod = "2026-08-06";
 
+  const insightsLastmod = insights.map((article) =>
+    articleISODate(article.updatedAt) || articleISODate(article.publishedAt)
+  ).filter(Boolean).sort().at(-1) ?? null;
+
   const staticPages = [
     { path: "", priority: "1.0", changefreq: "weekly", lastmod: "2026-12-11" },
     { path: "/aboutus", priority: "0.8", changefreq: "monthly", lastmod: "2026-12-11" },
@@ -59,7 +63,7 @@ async function buildSitemap(baseUrl: string) {
     { path: PRODUCTS_PATH, priority: "0.8", changefreq: "monthly", lastmod: PRODUCTS_UPDATED_AT },
     { path: "/calculator", priority: "0.9", changefreq: "weekly", lastmod: "2026-12-11" },
     { path: "/audit", priority: "0.9", changefreq: "monthly" },
-    { path: "/insights", priority: "0.9", changefreq: "weekly" },
+    { path: "/insights", priority: "0.9", changefreq: "weekly", lastmod: insightsLastmod },
     { path: "/career", priority: "0.7", changefreq: "weekly" },
     { path: "/contact", priority: "0.7", changefreq: "yearly", lastmod: "2026-12-11" },
     { path: "/privacy-policy", priority: "0.3", changefreq: "yearly" },
@@ -148,5 +152,4 @@ async function buildSitemap(baseUrl: string) {
 `;
   return sitemap;
 }
-
 

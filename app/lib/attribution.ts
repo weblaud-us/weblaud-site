@@ -1,3 +1,4 @@
+import { clearInsightAttribution } from "./analytics";
 import type { LeadAttribution } from "./types";
 
 /**
@@ -67,6 +68,7 @@ export function captureFirstTouch() {
 
 /** Removes the stored first touch — when a visitor who needs consent withdraws it. */
 export function clearFirstTouch() {
+  clearInsightAttribution();
   try {
     document.cookie = `${COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
   } catch {

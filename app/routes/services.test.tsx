@@ -55,6 +55,7 @@ describe("public services copy", () => {
     expect(html).toContain('<article id="web-and-mobile"');
     expect(html).toContain('href="/solutions/ai-workflow-automation"');
     expect(html).toContain('href="/solutions/ai-voice-receptionists"');
+    expect(html).toContain('href="/solutions/cybersecurity"');
     expect(html).toContain('href="/products/laudline"');
   });
 
@@ -73,6 +74,7 @@ describe("public services copy", () => {
 
     expect(sitemap).toContain("<loc>https://weblaud.com/solutions/ai-workflow-automation</loc>");
     expect(sitemap).toContain("<loc>https://weblaud.com/solutions/ai-voice-receptionists</loc>");
+    expect(sitemap).toContain("<loc>https://weblaud.com/solutions/cybersecurity</loc>");
     expect(sitemap).not.toContain("/services#");
   });
 

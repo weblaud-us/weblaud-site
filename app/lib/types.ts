@@ -38,7 +38,10 @@ export const INSIGHT_CATEGORIES = [
 ] as const;
 export type InsightCategory = (typeof INSIGHT_CATEGORIES)[number];
 
+export interface InsightLink { label: string; url: string }
+
 export interface InsightAuthor {
+  teamMemberId?: string;
   name: string;
   role: string;
   avatarUrl?: string;
@@ -71,6 +74,13 @@ export interface Insight {
   readTime: string;
   publishedAt: string;
   author: InsightAuthor;
+  reviewer?: { name: string; role: string };
+  cta?: InsightLink;
+  sources?: InsightLink[];
+  downloads?: InsightLink[];
+  relatedSlugs?: string[];
+  campaignId?: string;
+  articleNumber?: number;
   directAnswer: string;
   keyTakeaways: string[];
   content: InsightContentSection[];
@@ -169,6 +179,8 @@ export interface TeamMember {
   order: number;
   createdAt: string;
 }
+
+export type PublicTeamMember = Pick<TeamMember, "_id" | "name" | "title" | "avatar" | "social" | "isActive" | "order" | "createdAt"> & { slug?: string; headline?: string };
 
 export interface Testimonial {
   _id: string;
@@ -407,6 +419,13 @@ export interface LandingFeatureCard {
   body: string;
 }
 
+export interface DiscussionCopy {
+  heading: string;
+  highlight: string;
+  description: string;
+  alternative: { label: string; to: string };
+}
+
 export interface LandingPageConfig {
   /** URL slug, e.g. "offshore-developers" or "saas-mvp". */
   slug: string;
@@ -427,6 +446,9 @@ export interface LandingPageConfig {
   /** Optional highlight cards (used by /solutions/* and some /vs/* pages). */
   cardsTitle?: string;
   featureCards?: LandingFeatureCard[];
+  /** Separately quoted ways to engage the team for this service. */
+  serviceOptions?: { heading: string; items: LandingFeatureCard[] };
+  discussion?: DiscussionCopy;
   /** Optional inline CTA button rendered above the RAG box (e.g. cost -> calculator). */
   ctaLink?: { label: string; to: string };
   secondaryCtaLink?: { label: string; to: string };

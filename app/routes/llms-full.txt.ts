@@ -1,6 +1,8 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
+import { articleMarkdown, publicInsight, publicInsightIndex } from "~/lib/insights.server";
+import { loadPublicTeam } from "~/lib/team.server";
 import { cachedText, TEXT_CACHE_TTL_MS } from "~/lib/text-cache.server";
 import type { Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
@@ -19,15 +21,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     status: 200,
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+      "Cache-Control": "no-store",
     },
   });
 };
 
 async function buildLlmsFullTxt(baseUrl: string) {
-  const [insights, backendProjects] = await Promise.all([
+  const [insights, backendProjects, team] = await Promise.all([
     fetchOptional<Insight[]>("/insights", []),
     fetchOptional<BackendProject[]>("/projects", []),
+    loadPublicTeam(),
   ]);
   const projects = backendProjects.filter(isPublishedProject).map(toProject);
   const landingSummaries = allLandingPages.map((page) => {
@@ -59,22 +62,10 @@ SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
 
 `;
 
-  insights.forEach((article, idx) => {
-    content += `### Article ${idx + 1}: ${article.title}\n`;
-    content += `URL: ${baseUrl}/insights/${article.slug}\n`;
-    content += `Author: ${article.author.name} (${article.author.role})\n`;
-    content += `Category: ${article.category} | Read Time: ${article.readTime}\n`;
-    content += `Summary: ${article.summary}\n`;
-    content += `Direct answer: ${article.directAnswer}\n`;
-    if (article.keyTakeaways.length) {
-      content += `Key takeaways:\n${article.keyTakeaways.map((takeaway) => `- ${takeaway}`).join("\n")}\n`;
-    }
-    content += "\n";
-    const articleBody = article.content
-      .map((section) => `${section.heading}\n${section.text.replace(/\]\(\/(?!\/)/g, `](${baseUrl}/`)}`)
-      .join("\n\n");
-    content += `Content:\n${articleBody}\n\n`;
-    content += `--------------------------------------------------\n\n`;
+  const published = publicInsightIndex(insights);
+  insights.forEach((article) => {
+    content += articleMarkdown(publicInsight(article, team, published), baseUrl);
+    content += "\n--------------------------------------------------\n\n";
   });
 
   content += `==================================================\n`;

@@ -26,7 +26,7 @@ const CUSTOM_WEB_PAGES = ["/solutions/saas-mvp", "/solutions/operations-software
 
 const HEADERS = {
   "Content-Type": "text/markdown; charset=utf-8",
-  "Cache-Control": "public, max-age=3600, s-maxage=86400",
+  "Cache-Control": "no-store",
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -108,7 +108,7 @@ ${allLandingPages.filter((page) => page.path.startsWith("/vs/")).map((page) => `
 ${insights
   .map(
     (article) =>
-      `- [${article.title}](${baseUrl}/insights/${article.slug}): ${article.summary}`
+      `- [${article.title}](${baseUrl}/insights/${article.slug}): ${article.summary} Markdown: ${baseUrl}/insights/${article.slug}.md`
   )
   .join("\n")}
 

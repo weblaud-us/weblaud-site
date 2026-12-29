@@ -15,10 +15,13 @@ export interface LandingLink {
 
 export const AI_WORKFLOW_AUTOMATION_PATH = "/solutions/ai-workflow-automation";
 export const AI_VOICE_RECEPTIONISTS_PATH = "/solutions/ai-voice-receptionists";
+export const CYBERSECURITY_PATH = "/solutions/cybersecurity";
+export const CYBERSECURITY_QUOTE_PATH = "/contact";
 
 export const LANDING_LINKS: LandingLink[] = [
   { path: AI_WORKFLOW_AUTOMATION_PATH, label: "AI workflow automation", group: "solutions" },
   { path: AI_VOICE_RECEPTIONISTS_PATH, label: "AI receptionists", group: "solutions" },
+  { path: CYBERSECURITY_PATH, label: "Cybersecurity", group: "solutions" },
   { path: "/solutions/saas-mvp", label: "SaaS MVP development", group: "solutions" },
   { path: "/solutions/operations-software", label: "Operations software", group: "solutions" },
   { path: "/solutions/mobile-apps", label: "Mobile app development", group: "solutions" },

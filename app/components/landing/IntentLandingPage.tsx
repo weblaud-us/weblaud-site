@@ -26,6 +26,9 @@ import {
   MessageSquare,
   Scale,
   ArrowRight,
+  ArrowDown,
+  ClipboardCheck,
+  CalendarDays,
 } from "lucide-react";
 
 const PLUS_TRANSITION: Transition = {
@@ -173,8 +176,8 @@ export default function IntentLandingPage({
   const columns = config.matrixColumns ?? { weblaud: "Weblaud LLC", other: "Alternative" };
   const { primary: primaryCta, secondary: secondaryCta } = landingCtas(config);
   const PrimaryIcon = primaryCta.to === "/calculator" ? Calculator : MessageSquare;
-  const SecondaryIcon = secondaryCta.to === "/calculator" ? Calculator : MessageSquare;
-  const BadgeIcon = config.matrixRows ? Scale : Layers;
+  const SecondaryIcon = config.serviceOptions ? ArrowDown : secondaryCta.to === "/calculator" ? Calculator : MessageSquare;
+  const BadgeIcon = config.serviceOptions ? ShieldCheck : config.matrixRows ? Scale : Layers;
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const [heroRef, isHeroVisible] = useBlurAnimation<HTMLDivElement>();
@@ -374,7 +377,7 @@ export default function IntentLandingPage({
                 </h2>
               </div>
             )}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <div className={`grid grid-cols-1 gap-4 sm:gap-5 ${config.featureCards.length === 4 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
               {config.featureCards.map((card, idx) => (
                 <div
                   key={idx}
@@ -398,6 +401,28 @@ export default function IntentLandingPage({
               ))}
             </div>
           </div>
+        )}
+
+        {config.serviceOptions && (
+          <section id="service-options" tabIndex={-1} aria-labelledby="options-heading" className="scroll-mt-28 space-y-6">
+            <h2 id="options-heading" className="font-barlow text-2xl font-bold tracking-tight sm:text-3xl">
+              {config.serviceOptions.heading}
+            </h2>
+            <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
+              {config.serviceOptions.items.map((option, index) => {
+                const Icon = index === 0 ? ClipboardCheck : CalendarDays;
+                return (
+                  <div key={option.title} className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-card-bg p-6 font-barlow sm:p-7">
+                    <h3 className="flex items-center gap-3 text-lg font-bold sm:text-xl">
+                      <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                      {option.title}
+                    </h3>
+                    <p className="mt-3 text-sm leading-relaxed text-gray-300 sm:text-base">{option.body}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         {/* Buyer answers for this service: question, who it fits, price and
@@ -521,7 +546,7 @@ export default function IntentLandingPage({
         </nav>
       </div>
 
-      <Discuss />
+      <Discuss copy={config.discussion} />
     </div>
   );
 }

@@ -5,8 +5,16 @@ import { getBlurAnimationClasses } from "~/lib/animations";
 import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
 import { FiArrowRight } from "react-icons/fi";
 import { BOOKING_URL } from "~/lib/constants";
+import type { DiscussionCopy } from "~/lib/types";
 
-const Discuss = () => {
+export const DEFAULT_DISCUSSION: DiscussionCopy = {
+  heading: "Tell us what",
+  highlight: "you're building.",
+  description: "Talk to a senior engineer about the work you want to fix and what a first release could cover.",
+  alternative: { label: "Get a free website audit", to: "/audit" },
+};
+
+const Discuss = ({ copy = DEFAULT_DISCUSSION }: { copy?: DiscussionCopy }) => {
   const [containerRef, isVisible] = useBlurAnimation<HTMLDivElement>();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { pathname } = useLocation();
@@ -24,12 +32,12 @@ const Discuss = () => {
         <div className="max-w-5xl mx-auto flex flex-col items-center justify-center text-center relative z-10">
           {/* Headline */}
           <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold font-barlow text-white leading-tight max-w-4xl mb-5 tracking-tight">
-            Tell us what <span className="text-primary">you're building.</span>
+            {copy.heading} <span className="text-primary">{copy.highlight}</span>
           </h2>
 
           {/* Sub-copy */}
           <p className="text-sm sm:text-base md:text-lg font-barlow text-gray-300 max-w-2xl leading-relaxed mb-8">
-            Talk to a senior engineer about the work you want to fix and what a first release could cover.
+            {copy.description}
           </p>
 
           {/* CTA button with pulse ring */}
@@ -56,14 +64,14 @@ const Discuss = () => {
             </a>
           </div>
 
-          {pathname !== "/audit" && (
+          {pathname !== copy.alternative.to && (
             <p className="mt-4 font-barlow text-sm text-gray-400">
               Not ready to talk?{" "}
               <Link
-                to="/audit"
+                to={copy.alternative.to}
                 className="text-primary hover:text-blue-400 underline-offset-4 hover:underline"
               >
-                Get a free website audit
+                {copy.alternative.label}
               </Link>.
             </p>
           )}

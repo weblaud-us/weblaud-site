@@ -3,16 +3,18 @@ import { Link } from "react-router";
 import type { Route } from "./+types/insights.$slug";
 import Discuss from "~/components/aboutUs/discuss";
 import SectionBadge from "~/components/ui/section-badge";
-import { useBlurAnimation } from "~/hooks/useBlurAnimation";
-import { getBlurAnimationClasses } from "~/lib/animations";
 import { RouteErrorBoundary } from "~/components/ui/error-page";
-import { apiFetch, resolveMediaUrl, ApiError } from "~/lib/api.server";
-import { optimizeMediaUrl } from "~/lib/media";
-import { resolveInsightImage } from "~/lib/insights.server";
+import { ApiError } from "~/lib/api.server";
+import { loadInsight } from "~/lib/insights.server";
+import { InsightAction, ResourceList } from "~/components/insights/InsightResources";
+import { markdownAlternate, ORGANIZATION_ID } from "~/lib/schema-helpers";
+import { WHITE_LABEL_PATH } from "~/lib/constants";
+import { InsightBody } from "~/components/insights/InsightBody";
 import { InsightImage } from "~/components/insights/InsightImage";
+import { AuthorAvatar, AuthorName } from "~/components/insights/AuthorName";
+import { isCompanyCredit, profileIdentity } from "~/lib/team-attribution";
 import { getProduct, productOutboundUrl, productPath } from "~/data/products";
-import { track } from "~/lib/analytics";
-import type { Insight } from "~/lib/types";
+import { track, trackInsightLink } from "~/lib/analytics";
 import { FiCheckCircle } from "react-icons/fi";
 import {
   ChevronLeft,
@@ -20,12 +22,15 @@ import {
   Calendar,
   BookOpen,
   Layers,
-  Share2,
 } from "lucide-react";
+
+export function headers() {
+  return { "Cache-Control": "private, no-store" };
+}
 
 export async function loader({ params }: Route.LoaderArgs) {
   try {
-    const article = await apiFetch<Insight>(`/insights/slug/${params.slug}`);
+    const article = await loadInsight(params.slug);
     const product = getProduct(article.relatedProduct ?? undefined);
     return {
       product: product && {
@@ -35,18 +40,7 @@ export async function loader({ params }: Route.LoaderArgs) {
         url: productOutboundUrl(product, `insights-${article.slug}`),
         slug: product.slug,
       },
-      article: {
-        ...article,
-        coverImage: resolveInsightImage(article.coverImage),
-        content: article.content.map((section) => ({
-          ...section,
-          image: resolveInsightImage(section.image),
-        })),
-        author: {
-          ...article.author,
-          avatarUrl: optimizeMediaUrl(resolveMediaUrl(article.author.avatarUrl), 96),
-        },
-      },
+      article,
     };
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
@@ -59,7 +53,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 function articleISODate(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toISOString().slice(0, 10);
+  return d.toISOString();
 }
 
 function formatPublishedDate(iso: string) {
@@ -79,12 +73,16 @@ export function meta({ data }: Route.MetaArgs) {
   if (!article) return [{ title: "Article Not Found | Weblaud LLC" }];
 
   const pageUrl = `https://weblaud.com/insights/${article.slug}`;
-  const pageTitle = article.seoTitle || `${article.title} | Weblaud Engineering Journal`;
+  const pageTitle = article.seoTitle || article.title;
   const description = article.seoDescription || article.summary;
   const coverImage = article.coverImage;
   const socialImage = coverImage?.url || "https://weblaud.com/og-image.jpg";
   const images = [coverImage, ...article.content.map((section) => section.image)]
     .flatMap((image) => image ? [image.url] : []);
+  if (coverImage && /^https:\/\/weblaud\.com\/editorial\/2027\/\d{2}\/cover\.webp$/.test(coverImage.url)) {
+    images.splice(1, 0, coverImage.url.replace(/cover\.webp$/, "cover-4x3.webp"),
+      coverImage.url.replace(/cover\.webp$/, "cover-square.webp"));
+  }
   const published = articleISODate(article.publishedAt);
   const modified = articleISODate(article.updatedAt) || published;
   const product = data.product;
@@ -96,6 +94,8 @@ export function meta({ data }: Route.MetaArgs) {
     { property: "og:title", content: pageTitle },
     { property: "og:description", content: description },
     { property: "og:type", content: "article" },
+    { property: "article:published_time", content: published },
+    { property: "article:modified_time", content: modified },
     { property: "og:url", content: pageUrl },
     { property: "og:image", content: socialImage },
     ...(coverImage ? [
@@ -115,7 +115,14 @@ export function meta({ data }: Route.MetaArgs) {
         headline: article.title,
         description,
         url: pageUrl,
-        mainEntityOfPage: pageUrl,
+        mainEntityOfPage: article.reviewer ? {
+          "@type": "WebPage",
+          "@id": pageUrl,
+          reviewedBy: { "@type": "Person", name: article.reviewer.name, jobTitle: article.reviewer.role },
+        } : pageUrl,
+        ...(article.sources.length ? { citation: article.sources.map((item) => ({
+          "@type": "CreativeWork", name: item.label, url: new URL(item.url, pageUrl).href,
+        })) } : {}),
         inLanguage: "en",
         ...(images.length ? { image: images } : {}),
         datePublished: published,
@@ -125,12 +132,14 @@ export function meta({ data }: Route.MetaArgs) {
           "@type": "Thing",
           name: article.category,
         },
-        author: article.author.name === "Weblaud LLC" ? {
+        author: isCompanyCredit(article.author.name) ? {
           "@type": "Organization",
           name: article.author.name,
           url: "https://weblaud.com/aboutus",
         } : {
           "@type": "Person",
+          ...profileIdentity(article.author.profilePath),
+          ...(article.author.avatarUrl && { image: article.author.avatarUrl }),
           name: article.author.name,
           jobTitle: article.author.role,
           worksFor: {
@@ -141,6 +150,7 @@ export function meta({ data }: Route.MetaArgs) {
         },
         publisher: {
           "@type": "Organization",
+          "@id": ORGANIZATION_ID,
           name: "Weblaud LLC",
           logo: {
             "@type": "ImageObject",
@@ -176,41 +186,8 @@ export function meta({ data }: Route.MetaArgs) {
       },
     },
     { tagName: "link", rel: "canonical", href: pageUrl },
+    markdownAlternate(pageUrl),
   ];
-}
-
-function renderTextWithLinks(text: string) {
-  const parts = text.split(/(\[[^\]]+\]\([^)]+\))/g);
-  return parts.map((part, index) => {
-    const match = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (match) {
-      const [, linkText, linkUrl] = match;
-      if (/^https?:\/\//i.test(linkUrl)) {
-        return (
-          <a
-            key={index}
-            href={linkUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary font-semibold hover:underline transition-colors"
-          >
-            {linkText}
-          </a>
-        );
-      }
-      if (!linkUrl.startsWith("/") || /^\/[\/\\]/.test(linkUrl)) return linkText;
-      return (
-        <Link
-          key={index}
-          to={linkUrl}
-          className="text-primary font-semibold hover:underline transition-colors"
-        >
-          {linkText}
-        </Link>
-      );
-    }
-    return part;
-  });
 }
 
 export function ErrorBoundary() {
@@ -234,13 +211,17 @@ export function ErrorBoundary() {
 
 export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
   const { article, product } = loaderData;
+  const forAgencies = /\bwhite[- ]label\b|\bagenc(?:y|ies)\b/i.test(article.title) ||
+    article.content.some(({ text }) => text.includes(`](${WHITE_LABEL_PATH}`));
 
-  const [headerRef, isHeaderVisible] = useBlurAnimation<HTMLDivElement>();
-  const [takeawaysRef, areTakeawaysVisible] = useBlurAnimation<HTMLDivElement>();
-  const [contentRef, isContentVisible] = useBlurAnimation<HTMLDivElement>();
+  const updated = articleISODate(article.updatedAt);
+  const published = articleISODate(article.publishedAt);
+  const showUpdated = updated.slice(0, 10) > published.slice(0, 10);
+  const security = [12, 27, 28, 29, 30].includes(article.articleNumber ?? 0);
+  const cta = article.cta ?? (security ? { label: "Discuss a security review", url: "/solutions/cybersecurity" } : undefined);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!window.location.hash) window.scrollTo(0, 0);
   }, [article.slug]);
 
   return (
@@ -253,15 +234,12 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
 
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-12 sm:space-y-14">
         {/* Navigation & Header */}
-        <div
-          ref={headerRef}
-          className={`space-y-6 ${getBlurAnimationClasses(isHeaderVisible)}`}
-        >
+        <div className="space-y-6">
           {/* Top Bar with Badge on left and Back Link on right */}
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <SectionBadge
               icon={<BookOpen className="w-3.5 h-3.5" />}
-              text={product ? "Product Insight" : "Engineering Teardown"}
+              text={product ? "Product Insight" : security ? "Security Guide" : forAgencies ? "Agency Guide" : "Guide"}
               badgeLabel={article.category}
               color="#0a84ff"
             />
@@ -287,32 +265,30 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
           {/* Author & Publication Meta Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-white/[0.08]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary font-mono font-bold text-xs">
-                {article.author.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </div>
-              <div className="text-xs font-barlow">
+              <AuthorAvatar author={article.author} />
+              <div className="text-sm font-barlow">
                 <p className="font-semibold text-white text-sm">
-                  {article.author.name}
+                  <AuthorName author={article.author} />
                 </p>
-                <p className="text-gray-400 text-xs">{article.author.role}</p>
+                <p className="text-gray-300">{article.author.role}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-mono text-gray-400">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-barlow text-gray-300">
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-primary" />
-                <span>{formatPublishedDate(article.publishedAt)}</span>
+                <time dateTime={published}>Published {formatPublishedDate(article.publishedAt)}</time>
               </span>
-              <span className="text-white/20">•</span>
+              {showUpdated && <time dateTime={updated}>Updated {formatPublishedDate(article.updatedAt)}</time>}
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-primary" />
                 <span>{article.readTime}</span>
               </span>
             </div>
           </div>
+          {article.reviewer && (
+            <p className="text-sm text-gray-300">Reviewed by <strong>{article.reviewer.name}</strong>, {article.reviewer.role}</p>
+          )}
         </div>
 
         {article.coverImage && <InsightImage image={article.coverImage} variant="hero" />}
@@ -321,22 +297,17 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
         {article.directAnswer && (
           <section className="bg-gradient-to-r from-primary/15 via-blue-900/10 to-transparent border-l-4 border-primary p-6 sm:p-8 rounded-r-3xl shadow-xl">
             <h2 className="text-xs uppercase font-barlow font-bold tracking-widest text-primary mb-2">
-              {product ? "Direct answer" : "Direct Architecture Summary"}
+              Direct answer
             </h2>
             <p className="text-white font-barlow text-base sm:text-lg leading-relaxed font-medium">
-              "{article.directAnswer}"
+              {article.directAnswer}
             </p>
           </section>
         )}
 
         {/* Key Takeaways Card */}
         {article.keyTakeaways && article.keyTakeaways.length > 0 && (
-          <section
-            ref={takeawaysRef}
-            className={`rounded-2xl p-4 sm:p-6 md:p-8 bg-[#0e0e0e] border border-[#1f1f1f] shadow-2xl space-y-4 relative overflow-hidden ${getBlurAnimationClasses(
-              areTakeawaysVisible
-            )}`}
-          >
+          <section className="relative space-y-4 overflow-hidden rounded-2xl border border-white/10 bg-[#0e0e0e] p-4 sm:p-6 md:p-8">
             {/* Subtle top-right ambient light */}
             <div className="absolute -top-16 -right-16 w-36 h-36 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -344,7 +315,7 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
               <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <Layers className="w-4 h-4 text-primary shrink-0" />
                 <h2 className="text-sm sm:text-lg md:text-xl font-bold font-barlow text-white tracking-tight leading-snug">
-                  {product ? "Key takeaways" : "Key Architectural Takeaways"}
+                  Key takeaways
                 </h2>
               </div>
               <span className="font-mono text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary shrink-0 whitespace-nowrap">
@@ -361,7 +332,7 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
                   <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-primary/20 transition-colors">
                     <FiCheckCircle className="text-primary text-xs sm:text-sm" />
                   </div>
-                  <span className="text-gray-200 font-barlow text-xs sm:text-sm md:text-base leading-relaxed">
+                  <span className="text-gray-200 font-barlow text-base leading-relaxed">
                     {takeaway}
                   </span>
                 </li>
@@ -370,30 +341,49 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
           </section>
         )}
 
-        {/* Content Sections */}
-        <div
-          ref={contentRef}
-          className={`space-y-12 ${getBlurAnimationClasses(isContentVisible)}`}
-        >
+        <ResourceList slug={article.slug} kind="download" items={article.downloads} />
+
+        {article.content.length >= 5 && (
+          <nav aria-label="On this page" className="border-y border-white/15 py-6 font-barlow">
+            <p className="mb-3 text-lg font-semibold">On this page</p>
+            <ol className="grid gap-x-6 sm:grid-cols-2">
+              {article.content.map(({ heading }, idx) => (
+                <li key={idx}>
+                  <a href={`#section-${idx + 1}`} className="flex min-h-11 items-center gap-3 py-2 text-blue-300 hover:underline focus-visible:outline-2 focus-visible:outline-blue-400">
+                    <span aria-hidden="true" className="font-mono text-xs text-gray-400">{String(idx + 1).padStart(2, "0")}</span>
+                    {heading}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
+        <div className="space-y-12" onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest("a[href]")) trackInsightLink(article.slug, "context");
+        }}>
           {article.content.map((section, idx) => (
             <section key={idx} className="space-y-3.5 sm:space-y-4">
               <div className="flex items-start gap-3 sm:gap-3.5 pb-3 sm:pb-4 border-b border-white/[0.08]">
                 <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/[0.03] border border-white/[0.08] text-primary font-mono text-[11px] sm:text-xs font-bold shrink-0 mt-0.5">
-                  0{idx + 1}
+                  {String(idx + 1).padStart(2, "0")}
                 </span>
-                <h2 className="text-base sm:text-xl md:text-2xl font-bold text-white font-barlow tracking-tight leading-snug">
+                <h2 id={`section-${idx + 1}`} tabIndex={-1} className="scroll-mt-32 text-lg sm:text-xl md:text-2xl font-bold text-white font-barlow tracking-tight leading-snug">
                   {section.heading}
                 </h2>
               </div>
-              <p className="whitespace-pre-line text-gray-300 font-barlow text-sm sm:text-base md:text-lg leading-relaxed pt-1">
-                {renderTextWithLinks(section.text)}
-              </p>
+              <InsightBody text={section.text} heading={section.heading} />
               {section.image && <InsightImage image={section.image} />}
             </section>
           ))}
         </div>
 
-        {product ? (
+        <ResourceList slug={article.slug} kind="source" items={article.sources} />
+        {cta ? (
+          <aside className="rounded-2xl border border-blue-500/30 bg-blue-500/5 p-5 font-barlow sm:p-7">
+            <InsightAction item={cta} slug={article.slug} kind="cta" />
+          </aside>
+        ) : product ? (
           <aside className="rounded-2xl border border-primary/30 bg-[#0c1424] p-5 sm:p-7">
             <h2 className="font-barlow text-xl font-bold">Explore {product.name}</h2>
             <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -411,17 +401,20 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
         <aside className="mt-10 sm:mt-12 rounded-2xl p-5 sm:p-6 border border-primary/30 bg-gradient-to-br from-[#0c1424] via-[#090e1a] to-[#070707] flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
           <div>
             <p className="text-white font-barlow font-bold text-base sm:text-lg">
-              How does your own site score?
+              {forAgencies ? "Have a project in mind for a client?" : "How does your own site score?"}
             </p>
             <p className="text-gray-400 font-barlow text-xs sm:text-sm mt-1">
-              Free speed, SEO and accessibility audit with Google Lighthouse — results in under a minute.
+              {forAgencies
+                ? "Send us the goal and deadline. We’ll scope a paid pilot and quote your agency privately."
+                : "Free speed, SEO and accessibility audit with Google Lighthouse — results in under a minute."}
             </p>
           </div>
           <Link
-            to="/audit"
+            onClick={() => trackInsightLink(article.slug, "cta")}
+            to={forAgencies ? `${WHITE_LABEL_PATH}#project-brief` : "/audit"}
             className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary-solid text-white font-barlow font-semibold text-sm hover:bg-primary-solid-hover transition-colors shrink-0"
           >
-            Run free audit
+            {forAgencies ? "Share a brief" : "Run free audit"}
           </Link>
         </aside>
         )}
@@ -430,21 +423,18 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
           <p className="mt-8 text-gray-300">Need engineering capacity for a client milestone? <Link className="text-primary underline" to="/white-label-development">See how agency delivery works</Link>.</p>
         )}
 
+        <ResourceList slug={article.slug} kind="related" items={article.related} />
+
         {/* Author Bio Card & Return Link */}
         <div className="rounded-2xl p-4 sm:p-5 bg-[#0e0e0e] border border-[#1f1f1f] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3.5 sm:gap-4 mt-10 sm:mt-12">
           <div className="flex items-center gap-3 text-left">
-            <div className="w-9 h-9 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary font-mono font-bold text-xs shrink-0">
-              {article.author.name
-                .split(" ")
-                .map((n) => n[0])
-                .join("")}
-            </div>
+            <AuthorAvatar author={article.author} size={40} />
             <div className="min-w-0">
-              <h3 className="font-bold text-white font-barlow text-sm truncate">
-                Published by {article.author.name}
+              <h3 className="font-bold text-white font-barlow text-sm">
+                Published by <AuthorName author={article.author} />
               </h3>
-              <p className="text-[11px] text-gray-400 font-barlow truncate">
-                {article.author.name === "Weblaud LLC" ? article.author.role : `${article.author.role} at Weblaud LLC`}
+              <p className="text-sm text-gray-400 font-barlow">
+                {isCompanyCredit(article.author.name) ? article.author.role : `${article.author.role} at Weblaud LLC`}
               </p>
             </div>
           </div>
@@ -453,7 +443,7 @@ export default function ArticleDetail({ loaderData }: Route.ComponentProps) {
             to="/insights"
             className="inline-flex items-center justify-center w-full sm:w-auto px-4 py-2 rounded-xl bg-primary-solid text-white font-barlow font-semibold text-xs hover:bg-primary-solid-hover transition-all duration-300 shadow-md shadow-blue-500/20 shrink-0 hover:-translate-y-0.5"
           >
-            <span>Explore More Blueprints</span>
+            <span>More insights</span>
           </Link>
         </div>
       </article>

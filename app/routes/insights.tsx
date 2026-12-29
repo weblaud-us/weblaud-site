@@ -6,8 +6,10 @@ import SectionBadge from "~/components/ui/section-badge";
 import { useBlurAnimation, useBlurAnimationList } from "~/hooks/useBlurAnimation";
 import { getBlurAnimationClasses } from "~/lib/animations";
 import { fetchOptional } from "~/lib/api.server";
-import { resolveInsightImage } from "~/lib/insights.server";
+import { publicCredit, resolveInsightImage } from "~/lib/insights.server";
 import { InsightImage } from "~/components/insights/InsightImage";
+import { AuthorAvatar, AuthorName } from "~/components/insights/AuthorName";
+import { loadPublicTeam } from "~/lib/team.server";
 import type { Insight } from "~/lib/types";
 import { FiCheckCircle } from "react-icons/fi";
 import {
@@ -21,9 +23,12 @@ import {
 } from "lucide-react";
 
 export async function loader() {
-  const insights = await fetchOptional<Insight[]>("/insights", []);
-  return { insights: insights.map(({ content: _content, ...article }) => ({
-    ...article,
+  const [insights, team] = await Promise.all([fetchOptional<Insight[]>("/insights", []), loadPublicTeam()]);
+  return { insights: insights.map((article) => ({
+    _id: article._id, title: article.title, slug: article.slug, summary: article.summary,
+    category: article.category, readTime: article.readTime, publishedAt: article.publishedAt,
+    directAnswer: article.directAnswer,
+    author: publicCredit(article, team),
     coverImage: resolveInsightImage(article.coverImage),
   })) };
 }
@@ -44,26 +49,26 @@ function formatPublishedDate(iso: string) {
 
 export function headers() {
   return {
-    "Cache-Control": "public, max-age=300, s-maxage=3600",
+    "Cache-Control": "private, no-store",
   };
 }
 
 export function meta({ }: Route.MetaArgs) {
   return [
-    { title: "Engineering Insights & Architecture Journal | Weblaud LLC" },
+    { title: "Software, AI and Agency Guides | Weblaud" },
     {
       name: "description",
       content:
-        "Deep dives into software architecture, AI pipeline engineering, operations platform migration, and enterprise system design by Weblaud LLC.",
+        "Explore software costs, white-label delivery, automation and security with practical guides, checklists and examples from Weblaud.",
     },
     {
       property: "og:title",
-      content: "Engineering Insights & Architecture Journal | Weblaud LLC",
+      content: "Software, AI and Agency Guides | Weblaud",
     },
     {
       property: "og:description",
       content:
-        "Technical guides and architectural blueprints for scaling business applications and building AI platforms.",
+        "Practical guides to software costs, agency delivery, automation and security.",
     },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://weblaud.com/insights" },
@@ -71,11 +76,11 @@ export function meta({ }: Route.MetaArgs) {
     { name: "twitter:card", content: "summary_large_image" },
     {
       name: "twitter:title",
-      content: "Weblaud Engineering Insights & Architecture Journal",
+      content: "Software, AI and Agency Guides | Weblaud",
     },
     {
       name: "twitter:description",
-      content: "Technical blueprints for enterprise software and AI platforms.",
+      content: "Practical guides to software costs, agency delivery, automation and security.",
     },
     { name: "twitter:image", content: "https://weblaud.com/og-image.jpg" },
     { tagName: "link", rel: "canonical", href: "https://weblaud.com/insights" },
@@ -138,16 +143,16 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
         >
           <SectionBadge
             icon={<BookOpen className="w-3.5 h-3.5" />}
-            text="Architecture Journal"
-            badgeLabel="Engineering Insights"
+            text="Weblaud Insights"
+            badgeLabel="Guides"
             color="#0a84ff"
             className="mb-4"
           />
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold font-barlow text-white tracking-tight mb-5 leading-[1.1]">
-            Engineering Insights & Blueprints
+            Software, AI and agency guides
           </h1>
           <p className="text-gray-400 font-barlow text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl mx-auto">
-            Architectural guides, technical teardowns, and actionable software engineering strategies for scaling production platforms.
+            Compare costs, scope a project, plan a handover or learn how a software team approaches security.
           </p>
         </div>
 
@@ -171,6 +176,7 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
                   <button
                     key={cat}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setSelectedCategory(cat)}
                     className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-barlow font-semibold transition-all duration-300 cursor-pointer outline-none ${isActive
                         ? "bg-primary-solid text-white shadow-md shadow-blue-500/25"
@@ -196,7 +202,7 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
               <Search className="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search blueprints & topics..."
+                aria-label="Search articles" placeholder="Search articles and topics"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-white/[0.03] border border-white/[0.08] focus:border-primary/50 text-xs sm:text-sm font-barlow text-white placeholder-gray-500 pl-10 pr-4 py-2 rounded-xl outline-none transition-colors"
@@ -211,7 +217,7 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
                 <div className="lg:col-span-8 space-y-4">
                   <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-gray-400">
                     <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-primary font-bold text-[11px]">
-                      Featured Blueprint
+                      Featured article
                     </span>
                     <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-gray-300">
                       {featuredArticle.category}
@@ -234,15 +240,10 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
 
                   <div className="pt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.06]">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary font-mono font-bold text-xs">
-                        {featuredArticle.author.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")}
-                      </div>
-                      <div className="text-xs font-barlow">
+                      <AuthorAvatar author={featuredArticle.author} size={40} />
+                      <div className="text-sm font-barlow">
                         <p className="font-semibold text-white">
-                          {featuredArticle.author.name}
+                          <AuthorName author={featuredArticle.author} />
                         </p>
                         <p className="text-gray-500 font-mono text-[11px]">
                           {formatPublishedDate(featuredArticle.publishedAt)}
@@ -254,7 +255,7 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
                       to={`/insights/${featuredArticle.slug}`}
                       className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-solid text-white font-barlow font-semibold text-xs sm:text-sm hover:bg-primary-solid-hover transition-all duration-300 shadow-md shadow-blue-500/20"
                     >
-                      <span>Read Architecture Teardown</span>
+                      <span>Read article</span>
                       <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                     </Link>
                   </div>
@@ -274,11 +275,11 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
                     <div className="flex items-center gap-2 text-white">
                       <Layers className="w-4 h-4 text-primary shrink-0" />
                       <span className="text-xs font-mono uppercase tracking-wider font-bold">
-                        Architectural Focus
+                        Direct answer
                       </span>
                     </div>
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/15 border border-primary/30 text-primary font-semibold">
-                      Verified
+                      Summary
                     </span>
                   </div>
 
@@ -340,15 +341,10 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
 
                     <div className="pt-4 flex items-center justify-between border-t border-white/[0.06]">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary font-mono font-bold text-[10px]">
-                          {article.author.name
-                            .split(" ")
-                            .map((n) => n[0])
-                            .join("")}
-                        </div>
-                        <div className="text-[11px] font-barlow">
+                        <AuthorAvatar author={article.author} size={36} />
+                        <div className="text-sm font-barlow">
                           <p className="font-medium text-white">
-                            {article.author.name}
+                            <AuthorName author={article.author} />
                           </p>
                           <p className="text-gray-500 font-mono">
                             {formatPublishedDate(article.publishedAt)}
@@ -379,7 +375,7 @@ export default function InsightsHub({ loaderData }: Route.ComponentProps) {
 
               <div className="space-y-2 relative z-10 max-w-md">
                 <h3 className="text-xl sm:text-2xl font-bold font-barlow text-white tracking-tight">
-                  No matching blueprints found
+                  No matching articles found
                 </h3>
                 <p className="text-xs sm:text-sm text-gray-400 font-barlow leading-relaxed">
                   We couldn't find any architectural teardowns matching "{searchQuery || selectedCategory}". Try adjusting your keywords or clearing your active filters.
