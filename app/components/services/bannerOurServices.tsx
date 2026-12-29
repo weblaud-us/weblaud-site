@@ -11,11 +11,11 @@ const BannerOurServices = () => {
       }}
       title={
         <>
-          Software engineering for{" "}
-          <span className="text-primary">products and operations</span>
+          Software engineering and{" "}
+          <span className="text-primary">cybersecurity</span>
         </>
       }
-      description="Give your team fewer manual steps and your customers a better way to reach you. We build AI workflows, operations portals, and web and mobile apps for a fixed scope and fee."
+      description="Build AI workflows, operations portals, and web and mobile apps. For software you already run, we can review security, fix issues, and help keep it up to date."
       button={{ text: "Explore services", href: "#service-options" }}
       image={{
         src: ourServicesImg,

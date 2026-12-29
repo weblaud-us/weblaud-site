@@ -6,7 +6,7 @@ import { CORE_OFFERINGS } from "~/data/offerings";
  * The site-wide JSON-LD the root layout renders on every page: the
  * Organization (product, answer and landing pages reference its @id) and the
  * WebSite, so assistants resolve "Weblaud", "Weblaud LLC" and "WEBLAUD" to one
- * entity. The offer catalog is the three core offerings.
+ * entity. The offer catalog lists Weblaud's core offerings.
  */
 export function buildSiteJsonLd() {
   return {
@@ -31,6 +31,7 @@ export function buildSiteJsonLd() {
           "Mobile application development",
           "AI integration and LLM applications",
           "Cloud infrastructure and DevOps",
+          "Cybersecurity for web applications, APIs and cloud infrastructure",
         ],
         sameAs: COMPANY.sameAs,
         contactPoint: [
@@ -43,15 +44,6 @@ export function buildSiteJsonLd() {
           },
         ],
         areaServed: COMPANY.areaServed,
-        employee: [
-          { "@type": "Person", name: "Sakib Al Jaber", jobTitle: "Lead Software Engineer" },
-          { "@type": "Person", name: "Manirul Islam", jobTitle: "Business Development" },
-          { "@type": "Person", name: "Kazi Arif Ishtique", jobTitle: "Senior Software Engineer" },
-          { "@type": "Person", name: "Shoaib Al Jayed", jobTitle: "Software Engineer" },
-          { "@type": "Person", name: "Ruhul Amin", jobTitle: "Full Stack Engineer" },
-          { "@type": "Person", name: "Jubayed Islam", jobTitle: "Software Engineer" },
-          { "@type": "Person", name: "Shuvo Chandra", jobTitle: "Software Engineer" },
-        ],
         hasOfferCatalog: {
           "@type": "OfferCatalog",
           name: "Weblaud core services",

@@ -8,7 +8,7 @@ type Entry = { expires: number; value: Promise<string> };
 
 const store = new Map<string, Entry>();
 
-/** Surface scheduled releases within one minute. Bypass in development and tests. */
+/** Withdrawn profile links must disappear within a minute. Bypass in development and tests. */
 export const TEXT_CACHE_TTL_MS = import.meta.env.PROD && !import.meta.env.TEST ? 60_000 : 0;
 
 export function cachedText(key: string, ttlMs: number, build: () => Promise<string>): Promise<string> {

@@ -53,7 +53,7 @@ const OurServices = ({ sections, services }: OurServicesProps) => {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12">
           {cards.map(({ key, anchor, card }, index) => {
             const isVisible = isItemVisible(key);
             const animation = blurAnimation(isVisible, index, {
@@ -69,7 +69,9 @@ const OurServices = ({ sections, services }: OurServicesProps) => {
                 ref={(el) => {
                   if (el) itemRefs.current.set(key, el);
                 }}
-                className="h-full scroll-mt-28 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                className={`h-full scroll-mt-28 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary ${
+                  anchor ? "lg:col-span-6 xl:col-span-3" : "lg:col-span-4"
+                }`}
               >
                 <ServiceCard
                   {...card}

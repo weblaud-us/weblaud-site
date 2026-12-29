@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   PRODUCTS_INDEX_FAQS,
   PRODUCTS_PATH,
@@ -15,6 +15,11 @@ import { PRODUCT_LINKS, productsForLandingPath } from "./product-links";
 import { LANDING_LINKS } from "./landing/links";
 import { ORGANIZATION_ID, buildProductMeta, buildProductsIndexMeta } from "~/lib/product-schema";
 import { loader as sitemapLoader } from "~/routes/sitemap.xml";
+
+vi.mock("~/lib/team.server", () => ({ loadPublicTeam: async () => [] }));
+vi.mock("~/lib/api.server", () => ({
+  fetchOptional: async (_path: string, fallback: unknown) => fallback,
+}));
 
 const wordCount = (text: string) => text.trim().split(/\s+/).length;
 

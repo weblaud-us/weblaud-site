@@ -24,7 +24,7 @@ export default function SolutionLinks() {
             What do you need help with?
           </h2>
         </div>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {landingLinksIn("solutions").map((link) => (
             <li key={link.path}>
               <Link

@@ -5,7 +5,7 @@
  * importing the catalog there would ship every product's copy in the root
  * bundle. products.test.ts fails if this list and the catalog drift apart.
  */
-import { AI_WORKFLOW_AUTOMATION_PATH, AI_VOICE_RECEPTIONISTS_PATH } from "./landing/links";
+import { AI_WORKFLOW_AUTOMATION_PATH, AI_VOICE_RECEPTIONISTS_PATH, DIGITAL_PARTNER_PATH } from "./landing/links";
 
 export const PRODUCTS_PATH = "/products";
 
@@ -25,13 +25,13 @@ export const PRODUCT_LINKS: ProductLink[] = [
     slug: "laudline",
     name: "LaudLine",
     tagline: "AI receptionist for dental practices",
-    relatedLandingPaths: [AI_VOICE_RECEPTIONISTS_PATH, "/solutions/ai-integration", "/solutions/realtime-infrastructure", "/solutions/saas-mvp"],
+    relatedLandingPaths: [AI_VOICE_RECEPTIONISTS_PATH, "/solutions/ai-integration", "/solutions/realtime-infrastructure", "/solutions/saas-mvp", DIGITAL_PARTNER_PATH],
   },
   {
     slug: "laudeai",
     name: "LaudeAI",
     tagline: "AI employees that work in Bangla",
-    relatedLandingPaths: [AI_WORKFLOW_AUTOMATION_PATH, "/solutions/ai-integration", "/solutions/saas-mvp", "/solutions/operations-software"],
+    relatedLandingPaths: [AI_WORKFLOW_AUTOMATION_PATH, "/solutions/ai-integration", "/solutions/saas-mvp", "/solutions/operations-software", DIGITAL_PARTNER_PATH],
   },
 ];
 

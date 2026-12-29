@@ -55,7 +55,10 @@ const GA_MEASUREMENT_ID = "G-16QLSZ8K04";
 export const middleware: Route.MiddlewareFunction[] = [agentViewMiddleware];
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const contactInfo = await fetchOptional<ContactInfo | null>("/contact-info", null);
+  // A slow footer lookup must not hold the page open past a route's own deadline.
+  const contactInfo = await fetchOptional<ContactInfo | null>("/contact-info", null, {
+    signal: AbortSignal.timeout(2000),
+  });
   // Public by design (it is embedded in every Turnstile widget). Read at
   // runtime so a key change needs a restart, not a rebuild. See turnstile.tsx.
   const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? "";

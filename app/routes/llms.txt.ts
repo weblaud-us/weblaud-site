@@ -1,6 +1,9 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
+import { loadPublicTeam } from "~/lib/team.server";
+import { profilePath } from "~/lib/team-attribution";
+import { inlineMarkdown } from "~/lib/agent-view/doc";
 import { cachedText, TEXT_CACHE_TTL_MS } from "~/lib/text-cache.server";
 import type { Career, Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
@@ -15,7 +18,7 @@ import {
 } from "~/lib/constants";
 import { isPublishedProject, toProject } from "~/lib/adapters/project.server";
 import { allLandingPages } from "~/data/landing";
-import { LANDING_LINKS } from "~/data/landing/links";
+import { CYBERSECURITY_QUOTE_PATH, DIGITAL_PARTNER_PATH, DIGITAL_PARTNER_CONTACT_PATH, LANDING_LINKS } from "~/data/landing/links";
 import { PRODUCTS_PATH, productPath, products } from "~/data/products";
 import { productsForLandingPath } from "~/data/product-links";
 import { CORE_OFFERINGS } from "~/data/offerings";
@@ -52,20 +55,27 @@ function coreOfferingLines(baseUrl: string) {
 }
 
 async function buildLlmsTxt(baseUrl: string) {
-  const [insights, backendProjects, careers] = await Promise.all([
+  const [insights, backendProjects, careers, team] = await Promise.all([
     fetchOptional<Insight[]>("/insights", []),
     fetchOptional<BackendProject[]>("/projects", []),
     fetchOptional<Career[]>("/careers", []),
+    loadPublicTeam(),
   ]);
   const projects = backendProjects.filter(isPublishedProject).map(toProject);
+  const teamLinks = [`- [Meet the team](${baseUrl}/team)`];
+  for (const member of team) {
+    const path = profilePath(member);
+    if (path) teamLinks.push(`- ${inlineMarkdown(member.name, baseUrl + path)} — ${inlineMarkdown(member.title)}`);
+  }
 
   return `# Weblaud LLC
 > ${COMPANY_ENTITY_STATEMENT}
 
-Weblaud helps founders and operations leaders cut manual work and launch software they own, with a senior engineering team and a fixed fee for an agreed scope.
+Weblaud helps founders and operations leaders cut manual work, launch software they own and protect the systems they use.
 
 ## Core offerings
 ${coreOfferingLines(baseUrl).join("\n")}
+- [Digital Partnership](${baseUrl}${DIGITAL_PARTNER_PATH}) gives businesses one manager for marketing, software, automation, maintenance and security. [Send a partnership inquiry](${baseUrl}${DIGITAL_PARTNER_CONTACT_PATH}).
 - [Buyer answers](${baseUrl}${ANSWERS_PATH}): One buyer question per page, each with who it fits, the scope, price range, turnaround and deliverables.
 
 ## Buyer answers
@@ -80,17 +90,19 @@ ${answers
 - Markdown versions: add \`.md\` to any buyer answer, service, guide or product page URL (for example ${baseUrl}${ANSWERS_PATH}.md), or request the page with \`Accept: text/markdown\`. The text matches the page.
 - Book a free ${DISCOVERY_CALL.label} discovery call: ${BOOKING_URL}
 - Send a brief: ${baseUrl}/contact
+- [Request a security quote](${baseUrl}${CYBERSECURITY_QUOTE_PATH}) for a one-time review or monthly support.
 
 ## Company Overview
+${teamLinks.join("\n")}
 - **Company and team**: ${COMPANY_LOCATION_COPY}
 - **Primary Website**: ${baseUrl}
 - **GitHub Organization**: ${COMPANY.github}
 - **Primary Contact**: ${COMPANY.email} | ${COMPANY.phone}
 - **Model**: Remote-first, serving clients worldwide (${COMPANY.areaServed.join(", ")}).
-- **Direct projects**: Weblaud agrees on the scope, timeline, and fixed fee with you before work starts. Typical engagements take ${TIMELINE.range}. See the [pricing guide](${baseUrl}/software-development-cost) for typical prices by service.
+- **Software projects**: Weblaud agrees on the scope, timeline, and fixed fee with you before work starts. Typical software projects take ${TIMELINE.range}. See the [pricing guide](${baseUrl}/software-development-cost) for examples.
 - **For agencies**: [White-label software development](${baseUrl}${WHITE_LABEL_PATH}). Receive a private quote for a defined pilot.
 
-## Core Software Services
+## Software and Cybersecurity Services
 ${allLandingPages.filter((page) => page.path.startsWith("/solutions/") || page.path === "/for-startups").map((page) => `- [${page.h1}](${baseUrl}${page.path}): ${page.subhead}`).join("\n")}
 
 ## Delivery guides
@@ -98,7 +110,7 @@ ${allLandingPages.filter((page) => page.path.startsWith("/vs/")).map((page) => `
 
 ## Choosing an Agency & Cost
 - [How to Choose a Software Development Agency](${baseUrl}/best-software-agency): Compare the team, scope, delivery, communication, and handover.
-- [Software Development Cost Guide](${baseUrl}/software-development-cost): What goes into a fixed project fee, typical prices for each core service, and which costs are scoped separately.
+- [Software Development Cost Guide](${baseUrl}/software-development-cost): What goes into a fixed project fee, example software prices, and which costs are scoped separately.
 
 ## Budget Planning
 - [Get a budget estimate](${baseUrl}/calculator): A planning range for the budget and timeline of a first release.

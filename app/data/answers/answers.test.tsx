@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { loadPublicTeam } from "~/lib/team.server";
 import AnswerRoute, { loader as loadAnswer } from "~/routes/answers.$slug";
 import { buildAnswerMeta } from "~/lib/answer-schema";
 import { allLandingPages } from "~/data/landing";
@@ -14,6 +15,8 @@ import {
   priceRows,
   serviceRangeForPath,
 } from "./index";
+
+vi.mock("~/lib/team.server", () => ({ loadPublicTeam: vi.fn(async () => []) }));
 
 const entryFiles = import.meta.glob("./entries/*.ts", { eager: true, import: "default" });
 
@@ -141,7 +144,7 @@ describe("buyer answers collection", () => {
 
   it("renders the formula on the page, with the reviewer and a CTA to weblaud.com", async () => {
     const answer = getAnswer("ai-receptionist-books-appointments")!;
-    const loaderData = loadAnswer({ params: { slug: answer.slug } } as Parameters<typeof loadAnswer>[0]);
+    const loaderData = await loadAnswer({ params: { slug: answer.slug } } as Parameters<typeof loadAnswer>[0]);
     const html = renderToStaticMarkup(
       <MemoryRouter initialEntries={[`/answers/${answer.slug}`]}>
         <AnswerRoute loaderData={loaderData} />
@@ -152,12 +155,33 @@ describe("buyer answers collection", () => {
     expect(html).toContain("$8,000–$10,000");
     expect(html).toContain("About 11.5 weeks");
     expect(html).toContain("Sakib Al Jaber");
+    expect(html).toContain("Head of Engineering");
+    expect(html).not.toContain('href="/team/');
     expect(html).toContain("data-speakable");
     expect(html).toContain('href="/contact"');
     expect(html).toContain('href="https://zcal.co/i/JW03svfU"');
   });
 
-  it("404s an unknown slug", () => {
-    expect(() => loadAnswer({ params: { slug: "nope" } } as Parameters<typeof loadAnswer>[0])).toThrow();
+  it("404s an unknown slug", async () => {
+    await expect(loadAnswer({ params: { slug: "nope" } } as Parameters<typeof loadAnswer>[0])).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("links the reviewer in both HTML and structured data without mutating the next request", async () => {
+    const answer = getAnswer("fixed-fee-saas-mvp")!;
+    const args = { params: { slug: answer.slug } } as Parameters<typeof loadAnswer>[0];
+    vi.mocked(loadPublicTeam).mockResolvedValueOnce([{
+      _id: "reviewer", name: DEFAULT_REVIEWER.name, title: "Test reviewer", isActive: true,
+      social: {}, order: 1, createdAt: "", slug: "test-reviewer", headline: "A test story",
+    }]);
+    const loaderData = await loadAnswer(args);
+    const html = renderToStaticMarkup(<MemoryRouter><AnswerRoute loaderData={loaderData} /></MemoryRouter>);
+    expect(html).toContain('href="/team/test-reviewer"');
+    expect(html).toContain("Test reviewer");
+    const page = graphOf(buildAnswerMeta(loaderData.view)).find((node) => node["@type"] === "WebPage");
+    expect(page?.reviewedBy).toMatchObject({
+      name: DEFAULT_REVIEWER.name, jobTitle: "Test reviewer",
+      url: "https://weblaud.com/team/test-reviewer", "@id": "https://weblaud.com/team/test-reviewer#person",
+    });
+    expect((await loadAnswer(args)).view.reviewer).toEqual({ name: DEFAULT_REVIEWER.name, jobTitle: "Head of Engineering" });
   });
 });

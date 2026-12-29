@@ -1,14 +1,15 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
-import { articleMarkdown, publicInsight, publicInsightIndex } from "~/lib/insights.server";
 import { loadPublicTeam } from "~/lib/team.server";
+import { articleMarkdown, publicInsight, publicInsightIndex } from "~/lib/insights.server";
 import { cachedText, TEXT_CACHE_TTL_MS } from "~/lib/text-cache.server";
 import type { Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
 import { isPublishedProject, toProject } from "~/lib/adapters/project.server";
 import { COMPANY, COMPANY_ENTITY_STATEMENT, COMPANY_LOCATION_COPY, TIMELINE, WHITE_LABEL_PATH } from "~/lib/constants";
 import { allLandingPages } from "~/data/landing";
+import { CYBERSECURITY_QUOTE_PATH } from "~/data/landing/links";
 import { formatMoneyList, productPath, products } from "~/data/products";
 import { answers, answerView } from "~/data/answers";
 import { answerDoc } from "~/lib/agent-view/docs.server";
@@ -47,9 +48,10 @@ Contact: ${COMPANY.email} | ${COMPANY.phone}
 Model: Remote-first, serving clients worldwide.
 
 ==================================================
-SOFTWARE AND AGENCY DELIVERY
+SOFTWARE, CYBERSECURITY AND AGENCY DELIVERY
 ==================================================
-Weblaud builds AI workflows, receptionists, operations portals, and web and mobile apps. The project scope, timeline, and fixed fee are agreed before work starts. Typical engagements take ${TIMELINE.range}.
+Weblaud builds AI workflows, receptionists, operations portals, and web and mobile apps. The project scope, timeline, and fixed fee are agreed before work starts. Typical software projects take ${TIMELINE.range}.
+Cybersecurity reviews have a fixed fee for the agreed scope. Monthly support is quoted separately for recurring reviews, patch assistance and reporting. Request a security quote at ${baseUrl}${CYBERSECURITY_QUOTE_PATH}
 Pricing guide and starting-scope example: ${baseUrl}/software-development-cost
 Direct inquiries: ${baseUrl}/contact
 Agency partners receive a private pilot scope and quote while leading client communication: ${baseUrl}${WHITE_LABEL_PATH}
@@ -112,7 +114,7 @@ SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
   content += `One buyer question per page. The same text as each page at ${baseUrl}/answers/<slug>, which is also available as Markdown at ${baseUrl}/answers/<slug>.md.\n\n`;
 
   answers.forEach((answer) => {
-    const doc = answerDoc(answerView(answer));
+    const doc = answerDoc(answerView(answer, team), baseUrl);
     content += `${renderMarkdown(doc, { frontmatter: false })}\nCanonical page: ${doc.canonical}\n\n`;
     content += `--------------------------------------------------\n\n`;
   });

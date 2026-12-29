@@ -1,11 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, RouterContextProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { NAV_ITEMS } from "~/components/ui/navBar";
 import { fetchOptional } from "~/lib/api.server";
 import { getProduct } from "~/data/products";
 import ProductDetail from "./products.$slug";
-import Services, { loader } from "./services";
+import Services, { loader, meta } from "./services";
 import { loader as loadSitemap } from "./sitemap.xml";
+
+vi.mock("~/lib/team.server", () => ({ loadPublicTeam: async () => [] }));
 
 vi.mock("~/lib/api.server", async (importOriginal) => ({
   ...await importOriginal<typeof import("~/lib/api.server")>(),
@@ -43,6 +46,7 @@ describe("public services copy", () => {
     );
     expect(html).toContain("Deployment, monitoring, and recovery planning");
     expect(html).toContain("Custom editor addition");
+    expect(html).toContain('<article id="cybersecurity"');
     expect(html).not.toContain("99.9% uptime");
   });
 
@@ -50,13 +54,43 @@ describe("public services copy", () => {
     vi.mocked(fetchOptional).mockResolvedValueOnce([]);
     const html = await renderServices();
 
+    expect(html).toContain("Your external digital department");
+    expect(html).toContain('href="/solutions/digital-partner"');
     expect(html).toContain('<article id="workflow-automation"');
     expect(html).toContain('<article id="ai-receptionists"');
     expect(html).toContain('<article id="web-and-mobile"');
     expect(html).toContain('href="/solutions/ai-workflow-automation"');
     expect(html).toContain('href="/solutions/ai-voice-receptionists"');
-    expect(html).toContain('href="/solutions/cybersecurity"');
     expect(html).toContain('href="/products/laudline"');
+
+    const securityCard = html.match(/<article id="cybersecurity".*?<\/article>/s)?.[0];
+    expect(securityCard).toContain("one-time review");
+    expect(securityCard).toContain("monthly support");
+    expect(securityCard).toContain('href="/solutions/cybersecurity"');
+    expect(securityCard).toContain('href="/contact?service=cybersecurity#project-details"');
+  });
+
+  it.each([
+    ["Cybersecurity", "/solutions/cybersecurity"],
+    ["Digital Partnership", "/solutions/digital-partner"],
+  ])("links the Services menu and structured data to %s", (name, href) => {
+    const menu = NAV_ITEMS.find((item) => item.href === "/services");
+    expect(menu?.children).toContainEqual(expect.objectContaining({
+      name, href,
+    }));
+    const descriptors = meta({} as Parameters<typeof meta>[0]);
+    expect(descriptors).toContainEqual({
+      "script:ld+json": expect.objectContaining({
+        "@type": "ItemList",
+        itemListElement: expect.arrayContaining([
+          expect.objectContaining({
+            "@type": "Service",
+            name,
+            url: `https://weblaud.com${href}`,
+          }),
+        ]),
+      }),
+    });
   });
 
   it("lists the dedicated service pages in the sitemap even without CMS data", async () => {
@@ -75,6 +109,7 @@ describe("public services copy", () => {
     expect(sitemap).toContain("<loc>https://weblaud.com/solutions/ai-workflow-automation</loc>");
     expect(sitemap).toContain("<loc>https://weblaud.com/solutions/ai-voice-receptionists</loc>");
     expect(sitemap).toContain("<loc>https://weblaud.com/solutions/cybersecurity</loc>");
+    expect(sitemap).toContain("<loc>https://weblaud.com/solutions/digital-partner</loc>");
     expect(sitemap).not.toContain("/services#");
   });
 

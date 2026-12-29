@@ -1,10 +1,12 @@
 import { TIMELINE } from "~/lib/constants";
 import type { LandingPageConfig } from "~/lib/types";
+import { digitalPartnerPage } from "./digital-partner";
 import { AI_WORKFLOW_AUTOMATION_PATH, AI_VOICE_RECEPTIONISTS_PATH, CYBERSECURITY_PATH, CYBERSECURITY_QUOTE_PATH } from "./links";
 
 const securityQuote = { label: "Request a security quote", to: CYBERSECURITY_QUOTE_PATH };
 
 export const solutionPages: LandingPageConfig[] = [
+  digitalPartnerPage,
   {
     slug: "ai-workflow-automation",
     path: AI_WORKFLOW_AUTOMATION_PATH,

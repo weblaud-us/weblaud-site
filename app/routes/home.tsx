@@ -12,6 +12,7 @@ import FeaturedWork from "~/components/home/featuredWork";
 import RoiCalculatorWidget from "~/components/home/RoiCalculatorWidget";
 import BottleneckSelector from "~/components/home/bottleneckSelector";
 import CoreCapabilities from "~/components/home/coreCapabilities";
+import { DigitalPartnerFeature } from "~/components/services/DigitalPartnerFeature";
 import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
 import { Button } from "~/components/ui/button";
 import { HOME_FAQS, HOME_PRICING_FAQ_ID } from "~/data/home-content";
@@ -49,8 +50,8 @@ export function headers() {
 }
 
 export function meta({ data }: Route.MetaArgs) {
-  const title = "Custom AI & Software Development | Weblaud";
-  const description = "Cut manual work, answer more calls, and build software you own. Agree on the scope and fee up front with the senior engineers building it.";
+  const title = "AI, Custom Software Development & Cybersecurity | Weblaud";
+  const description = "Cut manual work with AI, build web and mobile apps you own, and address security risks with a one-time review or monthly cybersecurity support.";
   // Same array the FAQ section renders, so the schema matches the visible answers.
   const faqMainEntity = HOME_FAQS.map((faq) => ({
     "@type": "Question",
@@ -121,6 +122,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <BannerHome />
+      <DigitalPartnerFeature />
       <FeaturedWork projects={loaderData.featuredProjects} />
       <OurSay testimonials={loaderData.testimonials} />
       <CoreCapabilities />

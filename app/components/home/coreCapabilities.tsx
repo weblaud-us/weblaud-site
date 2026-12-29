@@ -1,12 +1,12 @@
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { AnimatePresence, motion, useReducedMotion, type Transition, type Variants } from "framer-motion";
-import { ArrowDown, ArrowLeftRight, ArrowUpRight, Check, CircleDot, Minus, Plus, Quote } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUpRight, Check, CircleDot, Minus, Plus, Quote, ShieldCheck } from "lucide-react";
 import { SERVICE_LINKS } from "~/data/home-content";
 import { cn } from "~/lib/utils";
 import { HomeSectionHeading } from "./homeSectionHeading";
 
-type Preview = "workflow" | "voice" | "rag" | "ops" | "saas" | "mobile";
+type Preview = "workflow" | "voice" | "rag" | "ops" | "saas" | "mobile" | "cybersecurity";
 
 interface Capability {
   id: string;
@@ -17,6 +17,8 @@ interface Capability {
   description: string;
   outcome: string;
   stack: string[];
+  stackLabel?: string;
+  feeLabel?: string;
   preview: Preview;
 }
 
@@ -86,6 +88,19 @@ const CAPABILITIES: Capability[] = [
     outcome: "Shared Flutter codebase",
     stack: ["Flutter"],
     preview: "mobile",
+  },
+  {
+    id: "cybersecurity",
+    number: "07",
+    title: "Cybersecurity",
+    shortTitle: "Cybersecurity",
+    description:
+      "Find out which risks to fix first. We review your apps, APIs and cloud settings, verify agreed fixes and offer monthly support.",
+    outcome: "Prioritized fixes",
+    stack: ["Web apps", "APIs", "Cloud"],
+    stackLabel: "Security review coverage",
+    feeLabel: "One-time or monthly quote",
+    preview: "cybersecurity",
   },
 ];
 
@@ -189,13 +204,27 @@ function MicroPreview({ kind }: { kind: Preview }) {
           ))}
         </div>
       )}
+
+      {kind === "cybersecurity" && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-gray-400">
+            <ShieldCheck className="size-4 text-primary" /> Sample access review
+          </div>
+          <div className={cn(HIGHLIGHT_ROW, "flex-col items-start gap-1 whitespace-normal")}>
+            <span>Unused admin account</span>
+            <span className="inline-flex items-center gap-1 text-emerald-400">
+              <Check className="size-3" /> Access removal verified
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function StackChips({ stack }: { stack: string[] }) {
+function StackChips({ stack, stackLabel = "Built with" }: Pick<Capability, "stack" | "stackLabel">) {
   return (
-    <ul aria-label="Built with" className="flex flex-wrap gap-2">
+    <ul aria-label={stackLabel} className="flex flex-wrap gap-2">
       {stack.map((tool) => (
         <li
           key={tool}
@@ -270,15 +299,15 @@ const CoreCapabilities = () => {
       <div className="mx-auto max-w-7xl">
         <HomeSectionHeading
           eyebrow="Services"
-          title="AI and software for the work slowing you down"
+          title="AI, custom software and cybersecurity"
           titleId="capabilities-title"
           className="mb-7 md:mb-9"
         />
 
-        {/* Desktop: 64px strips stay in order and the open card fills the remaining width. */}
+        {/* Desktop: strips stay in order and the open card fills the remaining width. */}
         <ul
           aria-label="Capabilities"
-          className="hidden h-[380px] w-full gap-2 lg:flex xl:h-[420px]"
+          className="hidden h-[410px] w-full gap-2 lg:flex xl:h-[420px]"
         >
           {CAPABILITIES.map((cap) => {
             const isOpen = cap.id === active.id;
@@ -289,9 +318,8 @@ const CoreCapabilities = () => {
                 initial={false}
                 animate={{ flexGrow: isOpen ? 1 : 0 }}
                 transition={widthSpring}
-                style={{ flexBasis: 64, minWidth: 0 }}
                 className={cn(
-                  "relative overflow-hidden rounded-3xl border bg-[var(--bg-surface,#12151A)] transition-[border-color,box-shadow] duration-300",
+                  "relative min-w-0 basis-12 overflow-hidden rounded-3xl border bg-[var(--bg-surface,#12151A)] transition-[border-color,box-shadow] duration-300 xl:basis-14 2xl:basis-16",
                   isOpen ? "border-primary/40 shadow-2xl shadow-black/40" : "border-white/[0.08] hover:border-primary/50",
                 )}
               >
@@ -342,7 +370,7 @@ const CoreCapabilities = () => {
                             {cap.description}
                           </motion.p>
                           <motion.div variants={itemVariants} className="pt-2">
-                            <StackChips stack={cap.stack} />
+                            <StackChips stack={cap.stack} stackLabel={cap.stackLabel} />
                           </motion.div>
                         </div>
                         <motion.div variants={previewVariants} className="col-span-6 xl:col-span-5">
@@ -354,7 +382,7 @@ const CoreCapabilities = () => {
                         variants={itemVariants}
                         className="flex items-center justify-between gap-3 border-t border-white/[0.08] pt-3"
                       >
-                        <span className="font-mono text-xs text-gray-400">Fixed fee for agreed scope</span>
+                        <span className="font-mono text-xs text-gray-400">{cap.feeLabel ?? "Fixed fee for agreed scope"}</span>
                         <ServiceLink service={cap.preview} />
                       </motion.div>
                     </motion.div>
@@ -438,7 +466,7 @@ const CoreCapabilities = () => {
                         <span className={OUTCOME_CHIP}>{cap.outcome}</span>
                         <p className="text-sm leading-relaxed text-gray-400">{cap.description}</p>
                         <MicroPreview kind={cap.preview} />
-                        <StackChips stack={cap.stack} />
+                        <StackChips stack={cap.stack} stackLabel={cap.stackLabel} />
                         <ServiceLink service={cap.preview} />
                       </div>
                     </motion.div>

@@ -7,6 +7,7 @@ import weblaudLogo from "~/assets/weblaud-logo.svg";
 import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
 import { ThemeToggle } from "~/components/ui/theme-toggle";
 import { cn } from "~/lib/utils";
+import { CYBERSECURITY_PATH, DIGITAL_PARTNER_PATH } from "~/data/landing/links";
 import { PRODUCTS_PATH, productNavLinks } from "~/data/product-links";
 import { WHITE_LABEL_PATH } from "~/lib/constants";
 
@@ -17,7 +18,9 @@ export const NAV_ITEMS: NavItem[] = [
     name: "Services",
     href: "/services",
     children: [
-      { name: "All services", href: "/services", description: "AI automation, portals, web and mobile apps" },
+      { name: "All services", href: "/services", description: "AI, software development and cybersecurity" },
+      { name: "Digital Partnership", href: DIGITAL_PARTNER_PATH, description: "One manager for ongoing digital work" },
+      { name: "Cybersecurity", href: CYBERSECURITY_PATH, description: "Security reviews, fixes and monthly support" },
       { name: "For agencies", href: WHITE_LABEL_PATH, description: "Build software under your agency’s brand" },
     ],
   },
@@ -32,7 +35,14 @@ export const NAV_ITEMS: NavItem[] = [
       { name: "Get a budget estimate", href: "/calculator", description: "See a planning range for budget and timing" },
     ],
   },
-  { name: "About", href: "/aboutus" },
+  {
+    name: "About",
+    href: "/aboutus",
+    children: [
+      { name: "About Weblaud", href: "/aboutus", description: "Our story and how we work" },
+      { name: "Meet the team", href: "/team", description: "The people behind our projects" },
+    ],
+  },
 ];
 
 export const SECONDARY_LINKS = [

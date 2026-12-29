@@ -1,4 +1,5 @@
 import { COMPANY } from "./constants";
+import { profileIdentity } from "./team-attribution";
 import {
   ORG_REF,
   WEBSITE_REF,
@@ -86,7 +87,13 @@ export function buildAnswerMeta(view: AnswerView) {
             audience,
             dateModified: answer.updatedAt,
             lastReviewed: answer.updatedAt,
-            reviewedBy: { "@type": "Person", name: reviewer.name, jobTitle: reviewer.jobTitle, worksFor: ORG_REF },
+            reviewedBy: {
+              "@type": "Person",
+              ...profileIdentity(reviewer.profilePath),
+              name: reviewer.name,
+              jobTitle: reviewer.jobTitle,
+              worksFor: ORG_REF,
+            },
             breadcrumb: { "@id": `${url}#breadcrumb` },
             speakable: { "@type": "SpeakableSpecification", cssSelector: ["[data-speakable]"] },
           },

@@ -166,10 +166,9 @@ export interface TeamMemberSocial {
   linkedin?: string;
   facebook?: string;
   twitter?: string;
-  [key: string]: string | undefined;
 }
 
-export interface TeamMember {
+export interface PublicTeamMember {
   _id: string;
   name: string;
   title: string;
@@ -178,9 +177,20 @@ export interface TeamMember {
   isActive: boolean;
   order: number;
   createdAt: string;
+  slug?: string;
+  headline?: string;
+  publicUpdatedAt?: string;
 }
 
-export type PublicTeamMember = Pick<TeamMember, "_id" | "name" | "title" | "avatar" | "social" | "isActive" | "order" | "createdAt"> & { slug?: string; headline?: string };
+export interface PublicTeamStory extends PublicTeamMember {
+  slug: string;
+  headline: string;
+  chapters: { heading: string; text: string }[];
+  onYourProject: string[];
+  photo?: string;
+  photoAlt?: string;
+  photoCaption?: string;
+}
 
 export interface Testimonial {
   _id: string;
@@ -472,8 +482,8 @@ export interface LandingPageConfig {
 // copy rules; app/data/answers/answers.test.ts enforces them.
 // ---------------------------------------------------------------------------
 
-/** The three core offerings every answer belongs to (app/data/offerings.ts). */
-export type CoreOffering = "ai-voice-receptionists" | "custom-web-engineering" | "ai-workflow-automation";
+/** Each buyer answer belongs to one of the core offerings (app/data/offerings.ts). */
+export type CoreOffering = "ai-voice-receptionists" | "custom-web-engineering" | "ai-workflow-automation" | "cybersecurity";
 
 export type BuyerAnswerPricing =
   | {

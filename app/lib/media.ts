@@ -48,6 +48,11 @@ export function teamPortraitUrl(url: string, width: number): string {
   return transformUpload(url, `c_thumb,g_face,z_0.22,w_${width},h_${Math.round(width * 1.25)}`);
 }
 
+export function teamShareImage(avatar: string | undefined, fallback: string) {
+  const preview = avatar && transformUpload(avatar, "c_pad,b_blurred,w_1200,h_630", portraitCrop(avatar));
+  return preview && preview !== avatar ? preview : fallback;
+}
+
 function transformUpload(url: string, transform: string, crop?: string): string {
   const match = url ? CLOUDINARY_UPLOAD.exec(url) : null;
   if (!match) return url;

@@ -1,5 +1,7 @@
 import type { Route } from "./+types/solutions.$slug";
 import IntentLandingPage from "~/components/landing/IntentLandingPage";
+import DigitalPartnerPage from "~/components/landing/DigitalPartnerPage";
+import { DIGITAL_PARTNER_PATH } from "~/data/landing/links";
 import { buildLandingMeta } from "~/lib/landing-schema";
 import { getSolutionPage } from "~/data/landing";
 import { answerCardsForServicePath, serviceRangeForPath } from "~/data/answers";
@@ -28,5 +30,8 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export default function SolutionSlugPage({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
+  if (loaderData.config.path === DIGITAL_PARTNER_PATH) {
+    return <DigitalPartnerPage config={loaderData.config} />;
+  }
   return <IntentLandingPage config={loaderData.config} buyerQuestions={loaderData.buyerQuestions} />;
 }

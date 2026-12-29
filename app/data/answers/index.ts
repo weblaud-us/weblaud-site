@@ -7,7 +7,8 @@
  * to their components, so the copy and the product data stay out of client
  * bundles.
  */
-import type { BuyerAnswer, BuyerAnswerReviewer, CoreOffering, LandingFaq } from "~/lib/types";
+import type { BuyerAnswer, BuyerAnswerReviewer, CoreOffering, LandingFaq, PublicTeamMember } from "~/lib/types";
+import { matchTeamMember, profilePath } from "~/lib/team-attribution";
 import { estimateProject } from "~/lib/calculator";
 import { DEFAULT_CALCULATOR_CONFIG } from "~/lib/calculator-defaults";
 import { BOOKING_URL, DISCOVERY_CALL, RESPONSE_TIME, TIMELINE } from "~/lib/constants";
@@ -20,7 +21,7 @@ export { ANSWERS_PATH, answerPath } from "./paths";
 /** Reviewer shown on every answer unless the entry names another. */
 export const DEFAULT_REVIEWER: BuyerAnswerReviewer = {
   name: "Sakib Al Jaber",
-  jobTitle: "Lead Software Engineer",
+  jobTitle: "Head of Engineering",
 };
 
 const entries = import.meta.glob<BuyerAnswer>("./entries/*.ts", { eager: true, import: "default" });
@@ -207,13 +208,15 @@ export interface AnswerView {
   /** The generated price question first, then the entry's own questions. */
   faqs: LandingFaq[];
   offering: CoreOfferingInfo;
-  reviewer: BuyerAnswerReviewer;
+  reviewer: BuyerAnswerReviewer & { profilePath?: string };
   related: AnswerCard[];
   cta: AnswerCta;
 }
 
-export function answerView(answer: BuyerAnswer): AnswerView {
+export function answerView(answer: BuyerAnswer, team: PublicTeamMember[] = []): AnswerView {
   const facts = answerFacts(answer);
+  const credit = answer.reviewer ?? DEFAULT_REVIEWER;
+  const member = matchTeamMember(credit.name, team, answerPath(answer.slug));
   const others = answers.filter((other) => other.slug !== answer.slug);
   const related = [
     ...others.filter((other) => other.offering === answer.offering),
@@ -226,7 +229,9 @@ export function answerView(answer: BuyerAnswer): AnswerView {
     persona: personaText(answer),
     faqs: [facts.priceFaq, ...answer.faqs],
     offering: coreOffering(answer.offering),
-    reviewer: answer.reviewer ?? DEFAULT_REVIEWER,
+    reviewer: member
+      ? { name: member.name, jobTitle: member.title, profilePath: profilePath(member) }
+      : { ...credit },
     related: related.map(answerCard),
     cta: answerCta(answer),
   };

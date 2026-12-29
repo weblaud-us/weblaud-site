@@ -287,7 +287,14 @@ export default function AnswerPage({ view }: { view: AnswerView }) {
         </section>
 
         <p className="border-t border-white/[0.06] pt-6 font-barlow text-sm text-gray-400">
-          {ANSWER_LABELS.reviewedBy} <span className="font-semibold text-gray-200">{reviewer.name}</span>, {reviewer.jobTitle} at Weblaud
+          {ANSWER_LABELS.reviewedBy}{" "}
+          {reviewer.profilePath ? (
+            <Link to={reviewer.profilePath} className="font-semibold text-gray-200 underline decoration-primary underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+              {reviewer.name}
+            </Link>
+          ) : (
+            <span className="font-semibold text-gray-200">{reviewer.name}</span>
+          )}, {reviewer.jobTitle} at Weblaud
           {" · "}
           {ANSWER_LABELS.lastReviewed} <time dateTime={answer.updatedAt}>{formatIsoDate(answer.updatedAt)}</time>
         </p>

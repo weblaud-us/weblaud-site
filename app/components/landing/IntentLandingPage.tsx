@@ -9,7 +9,7 @@ import { getBlurAnimationClasses } from "~/lib/animations";
 import type { LandingPageConfig } from "~/lib/types";
 import { landingCtas, landingUpdatedAt } from "~/lib/landing-schema";
 import { formatIsoDate } from "~/lib/dates";
-import { relatedLandingLinks } from "~/data/landing/links";
+import { CYBERSECURITY_PATH, relatedLandingLinks } from "~/data/landing/links";
 import { productPath, productsForLandingPath } from "~/data/product-links";
 import type { AnswerCard } from "~/data/answers";
 import { ANSWERS_PATH } from "~/data/answers/paths";
@@ -27,6 +27,10 @@ import {
   Scale,
   ArrowRight,
   ArrowDown,
+  PanelsTopLeft,
+  Cloud,
+  Cable,
+  RefreshCw,
   ClipboardCheck,
   CalendarDays,
 } from "lucide-react";
@@ -177,42 +181,29 @@ export default function IntentLandingPage({
   const { primary: primaryCta, secondary: secondaryCta } = landingCtas(config);
   const PrimaryIcon = primaryCta.to === "/calculator" ? Calculator : MessageSquare;
   const SecondaryIcon = config.serviceOptions ? ArrowDown : secondaryCta.to === "/calculator" ? Calculator : MessageSquare;
-  const BadgeIcon = config.serviceOptions ? ShieldCheck : config.matrixRows ? Scale : Layers;
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const isSecurity = config.path === CYBERSECURITY_PATH;
+  const BadgeIcon = isSecurity ? ShieldCheck : config.matrixRows ? Scale : Layers;
 
-  const [heroRef, isHeroVisible] = useBlurAnimation<HTMLDivElement>();
-  const [ragRef, isRagVisible] = useBlurAnimation<HTMLDivElement>();
   const [matrixRef, isMatrixVisible] = useBlurAnimation<HTMLDivElement>();
   const [cardsRef, areCardsVisible] = useBlurAnimation<HTMLDivElement>();
-  const [faqRef, isFaqVisible] = useBlurAnimation<HTMLDivElement>();
 
   const getFeatureIcon = (idx: number) => {
-    const icons = [Zap, ShieldCheck, Clock, TrendingUp, Layers];
+    const icons = isSecurity ? [PanelsTopLeft, Cable, Cloud, RefreshCw] : [Zap, ShieldCheck, Clock, TrendingUp, Layers];
     const IconComponent = icons[idx % icons.length];
     return <IconComponent className="w-4 h-4 text-primary" />;
   };
 
   return (
-    <div className="bg-black text-white pt-28 sm:pt-32 md:pt-36 pb-4 min-h-screen relative overflow-hidden">
-      {/* Ambient background glows */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[120px]" />
-      </div>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-16 sm:space-y-20 md:space-y-24">
-        {/* Hero Section */}
-        <div
-          ref={heroRef}
-          className={`text-center max-w-3xl mx-auto ${getBlurAnimationClasses(isHeroVisible)}`}
-        >
+    <LandingFrame config={config}>
+        {/* Keep the heading, actions and opening answer readable on first paint. */}
+        <div className="text-center max-w-3xl mx-auto">
           <SectionBadge
             icon={<BadgeIcon className="size-3.5" aria-hidden="true" />}
             text={config.badge}
             color="#0a84ff"
             className="mb-4"
           />
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold font-barlow text-white tracking-tight leading-[1.1] mb-5">
+          <h1 className="text-balance text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold font-barlow text-white tracking-tight leading-[1.1] mb-5">
             {config.h1}
           </h1>
           <p className="text-gray-400 font-barlow text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl mx-auto">
@@ -242,10 +233,7 @@ export default function IntentLandingPage({
 
         {/* Direct / RAG Answer Box */}
         {config.ragAnswer && (
-          <section
-            ref={ragRef}
-            className={`bg-gradient-to-r from-primary/15 via-blue-900/10 to-transparent border-l-4 border-primary p-6 sm:p-8 rounded-r-3xl shadow-xl ${getBlurAnimationClasses(isRagVisible)}`}
-          >
+          <section className="bg-gradient-to-r from-primary/15 via-blue-900/10 to-transparent border-l-4 border-primary p-6 sm:p-8 rounded-r-3xl shadow-xl">
             <h2 className="text-xs uppercase font-barlow font-bold tracking-widest text-primary mb-2">
               {config.ragHeading}
             </h2>
@@ -393,7 +381,7 @@ export default function IntentLandingPage({
                     <h3 className="text-base sm:text-lg font-bold font-barlow text-white mb-2 group-hover:text-primary transition-colors">
                       {card.title}
                     </h3>
-                    <p className="text-gray-400 font-barlow text-xs sm:text-sm leading-relaxed">
+                    <p className="text-gray-400 font-barlow text-sm sm:text-base leading-relaxed">
                       {card.body}
                     </p>
                   </div>
@@ -452,6 +440,24 @@ export default function IntentLandingPage({
         )}
 
         {/* Custom Route Children */}
+        {children}
+    </LandingFrame>
+  );
+}
+
+/** Shared surroundings for the catalog layout and bespoke solution pages. */
+export function LandingFrame({ config, children }: { config: LandingPageConfig; children: ReactNode }) {
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [faqRef, isFaqVisible] = useBlurAnimation<HTMLDivElement>();
+
+  return (
+    <div className="bg-black text-white pt-28 sm:pt-32 md:pt-36 pb-4 min-h-screen relative overflow-hidden">
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px]" />
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[120px]" />
+      </div>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-16 sm:space-y-20 md:space-y-24">
         {children}
 
         {/* FAQ Section */}

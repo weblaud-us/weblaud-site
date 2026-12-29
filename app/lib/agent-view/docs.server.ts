@@ -1,4 +1,3 @@
-import { DEFAULT_DISCUSSION } from "~/components/aboutUs/discuss";
 /**
  * Builds the agent view (lib/agent-view/doc.ts) of every page that has one:
  * /answers, each answer, every landing page and each product page. Each
@@ -8,7 +7,9 @@ import { DEFAULT_DISCUSSION } from "~/components/aboutUs/discuss";
  * agent view and are served as HTML.
  */
 import type { ContactInfo, DiscussionCopy, Insight, LandingPageConfig } from "~/lib/types";
+import { DEFAULT_DISCUSSION } from "~/components/aboutUs/discuss";
 import { fetchOptional } from "~/lib/api.server";
+import { loadPublicTeam } from "~/lib/team.server";
 import { BOOKING_URL, COMPANY, COMPANY_FOOTER_TAGLINE, COMPANY_LOCATION_COPY, WHITE_LABEL_PATH } from "~/lib/constants";
 import { NAV_ITEMS, PROJECT_DETAILS_LINK, SECONDARY_LINKS } from "~/components/ui/navBar";
 import { footerContactItems, footerNavGroups, legalLinks, socialLinks } from "~/components/ui/footer";
@@ -18,7 +19,8 @@ import { buildAnswerMeta, buildAnswersIndexMeta } from "~/lib/answer-schema";
 import { buildProductMeta } from "~/lib/product-schema";
 import { buildSiteJsonLd } from "~/lib/site-schema";
 import { AGENCY_DIRECTORY, allLandingPages } from "~/data/landing";
-import { LANDING_LINKS, relatedLandingLinks } from "~/data/landing/links";
+import { DIGITAL_PARTNER_PATH, LANDING_LINKS, relatedLandingLinks } from "~/data/landing/links";
+import { handoffDemo, partnerRoadmap } from "~/data/landing/digital-partner";
 import { productsForLandingPath, relatedServiceFor } from "~/data/product-links";
 import {
   formatMoneyList,
@@ -107,7 +109,7 @@ function answersIndexDoc(): AgentDoc {
   };
 }
 
-export function answerDoc(view: AnswerView): AgentDoc {
+export function answerDoc(view: AnswerView, teamOrigin: string = COMPANY.url): AgentDoc {
   const { answer, facts, reviewer, cta } = view;
   const serviceLink = LANDING_LINKS.find((link) => link.path === answer.servicePath);
   const blocks: AgentBlock[] = [
@@ -150,8 +152,11 @@ export function answerDoc(view: AnswerView): AgentDoc {
     { type: "paragraph", text: cta.body },
     { type: "links", items: cta.links.map((link) => ({ label: link.label, url: abs(link.href) })) },
     {
-      type: "paragraph",
-      text: `${ANSWER_LABELS.reviewedBy} ${reviewer.name}, ${reviewer.jobTitle} at Weblaud · ${ANSWER_LABELS.lastReviewed} ${formatIsoDate(answer.updatedAt)}`,
+      type: "byline",
+      prefix: `${ANSWER_LABELS.reviewedBy} `,
+      name: reviewer.name,
+      url: reviewer.profilePath && `${teamOrigin}${reviewer.profilePath}`,
+      suffix: `, ${reviewer.jobTitle} at Weblaud · ${ANSWER_LABELS.lastReviewed} ${formatIsoDate(answer.updatedAt)}`,
     },
   );
   if (view.related.length) {
@@ -194,6 +199,12 @@ function landingDoc(config: LandingPageConfig): AgentDoc {
     },
   ];
 
+  if (config.path === DIGITAL_PARTNER_PATH) {
+    blocks.push(
+      { type: "heading", text: handoffDemo.heading },
+      { type: "cards", items: handoffDemo.steps },
+    );
+  }
   if (config.ragAnswer) {
     blocks.push(
       { type: "heading", text: config.ragHeading },
@@ -214,6 +225,12 @@ function landingDoc(config: LandingPageConfig): AgentDoc {
   if (config.featureCards?.length) {
     if (config.cardsTitle) blocks.push({ type: "heading", text: config.cardsTitle });
     blocks.push({ type: "cards", items: config.featureCards });
+  }
+  if (config.path === DIGITAL_PARTNER_PATH) {
+    blocks.push(
+      { type: "heading", text: partnerRoadmap.heading },
+      { type: "cards", items: partnerRoadmap.steps },
+    );
   }
   if (config.serviceOptions) {
     blocks.push(
@@ -438,12 +455,12 @@ function resolve(pathname: string): Resolved | null {
 /** Cheap check, run on every HTML request to decide on the alternate-link headers. */
 export const hasAgentDoc = (pathname: string) => resolve(pathname) !== null;
 
-function pageDoc(resolved: Resolved) {
+async function pageDoc(resolved: Resolved) {
   switch (resolved.kind) {
     case "answers-index":
       return answersIndexDoc();
     case "answer":
-      return answerDoc(answerView(getAnswer(resolved.slug)!));
+      return answerDoc(answerView(getAnswer(resolved.slug)!, await loadPublicTeam()));
     case "landing":
       return landingDoc(resolved.config);
     case "product":
@@ -456,7 +473,7 @@ export async function agentDocForPath(pathname: string): Promise<AgentDoc | null
   if (!resolved) return null;
   const [doc, contact] = await Promise.all([
     pageDoc(resolved),
-    fetchOptional<ContactInfo | null>("/contact-info", null),
+    fetchOptional<ContactInfo | null>("/contact-info", null, { signal: AbortSignal.timeout(2000) }),
   ]);
   const links: AgentLink[] = [
     ...footerNavGroups.flatMap((group) => group.links).concat(legalLinks)

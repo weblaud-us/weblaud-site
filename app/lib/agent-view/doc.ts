@@ -11,6 +11,7 @@ export type AgentLink = { label: string; url: string; description?: string };
 export type AgentBlock =
   | { type: "heading"; text: string; level?: 2 | 3 }
   | { type: "paragraph"; text: string }
+  | { type: "byline"; prefix: string; name: string; url?: string; suffix: string }
   | { type: "list"; items: string[]; ordered?: boolean }
   | { type: "facts"; items: { label: string; value: string; note?: string }[] }
   | { type: "cards"; items: { title: string; body: string }[]; ordered?: boolean }
@@ -52,12 +53,20 @@ const escapeCell = (text: string) => escapeMarkdown(text).replace(/\|/g, "\\|").
 const mdLink = ({ label, url }: AgentLink) => `[${escapeMarkdown(label)}](${url})`;
 const yamlString = (value: string) => JSON.stringify(value);
 
+/** Keep CMS names and roles on one line so they cannot create Markdown blocks. */
+export function inlineMarkdown(text: string, url?: string) {
+  const label = escapeMarkdown(text.replace(/\s+/g, " ")).replace(/([_~])/g, "\\$1");
+  return url ? `[${label}](${url})` : label;
+}
+
 function blockToMarkdown(block: AgentBlock): string {
   switch (block.type) {
     case "heading":
       return `${block.level === 3 ? "###" : "##"} ${escapeMarkdown(block.text)}`;
     case "paragraph":
       return escapeMarkdown(block.text);
+    case "byline":
+      return `${inlineMarkdown(block.prefix)}${inlineMarkdown(block.name, block.url)}${inlineMarkdown(block.suffix)}`;
     case "list":
       return block.items.map((item, i) => `${block.ordered ? `${i + 1}.` : "-"} ${escapeMarkdown(item)}`).join("\n");
     case "facts":
@@ -142,6 +151,10 @@ function blockToHtml(block: AgentBlock): string {
     }
     case "paragraph":
       return `<p>${escapeHtml(block.text)}</p>`;
+    case "byline": {
+      const name = block.url ? htmlLink({ label: block.name, url: block.url }) : escapeHtml(block.name);
+      return `<p>${escapeHtml(block.prefix)}${name}${escapeHtml(block.suffix)}</p>`;
+    }
     case "list": {
       const tag = block.ordered ? "ol" : "ul";
       return `<${tag}>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</${tag}>`;

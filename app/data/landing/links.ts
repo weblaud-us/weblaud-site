@@ -16,9 +16,13 @@ export interface LandingLink {
 export const AI_WORKFLOW_AUTOMATION_PATH = "/solutions/ai-workflow-automation";
 export const AI_VOICE_RECEPTIONISTS_PATH = "/solutions/ai-voice-receptionists";
 export const CYBERSECURITY_PATH = "/solutions/cybersecurity";
-export const CYBERSECURITY_QUOTE_PATH = "/contact";
+export const CYBERSECURITY_QUOTE_PATH = "/contact?service=cybersecurity#project-details";
+export const DIGITAL_PARTNER_SERVICE = "digital-partner";
+export const DIGITAL_PARTNER_PATH = `/solutions/${DIGITAL_PARTNER_SERVICE}`;
+export const DIGITAL_PARTNER_CONTACT_PATH = `/contact?service=${DIGITAL_PARTNER_SERVICE}#project-details`;
 
 export const LANDING_LINKS: LandingLink[] = [
+  { path: DIGITAL_PARTNER_PATH, label: "Digital Partnership", group: "solutions" },
   { path: AI_WORKFLOW_AUTOMATION_PATH, label: "AI workflow automation", group: "solutions" },
   { path: AI_VOICE_RECEPTIONISTS_PATH, label: "AI receptionists", group: "solutions" },
   { path: CYBERSECURITY_PATH, label: "Cybersecurity", group: "solutions" },

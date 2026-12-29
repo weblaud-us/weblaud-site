@@ -21,7 +21,7 @@ Every entry follows the same structure. `answers.test.tsx` enforces it.
 | `persona` | `role` plus `situation`, rendered as "For: {role} {situation}." Name a buyer and the pressure they're under, not a market segment. |
 | `summary` | The direct answer. Start with `Yes.`, name Weblaud, and keep it to 40–70 words. It must read correctly when quoted alone. |
 | `topic` | A lower-case noun phrase ("a custom AI receptionist"). It generates "How much does {topic} cost with Weblaud?" |
-| `offering` / `servicePath` | One of the three core offerings, and the service page the answer belongs to. |
+| `offering` / `servicePath` | A core offering from `app/data/offerings.ts` and the service page the answer belongs to. |
 | `scope` | A one-line summary, at least three included items and at least one exclusion. |
 | `pricing` | `estimate`: calculator ids for a typical first release. `product`: a product slug. **Never type a price.** |
 | `steps` | "Here is how": first call to handover, at least three steps. |
@@ -33,7 +33,7 @@ The page adds the following automatically:
 - the price and turnaround, from the estimator or the product's published plans
 - a price FAQ
 - the call to action, with the contact page and the 15-minute call booking link
-- the reviewer, by default Sakib Al Jaber, Lead Software Engineer
+- the reviewer, by default Sakib Al Jaber, Head of Engineering. A unique active team match supplies the current title and links to a published story when available.
 
 ## Sourcing rules
 
