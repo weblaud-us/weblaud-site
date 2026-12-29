@@ -9,6 +9,8 @@
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
+    "test:team-pages": "node scripts/test-team-pages.mjs",
+    "test:digital-partner": "node scripts/test-digital-partner.mjs",
     "test:watch": "vitest",
     "indexnow": "node scripts/submit-indexnow.mjs"
   },

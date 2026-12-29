@@ -10,6 +10,8 @@ type ContactFields = {
   email: string;
   message: string;
   inquiryType?: "agency";
+  service?: "digital-partner";
+  monthlyBudget?: string;
   phone?: string;
   heardAbout?: HeardAbout;
   budget?: BudgetBand;

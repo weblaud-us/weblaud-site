@@ -4,6 +4,8 @@ import { WHITE_LABEL_PATH } from "./lib/constants";
 export default [
   index("routes/home.tsx"),
   route("aboutus", "routes/aboutus.tsx"),
+  route("team", "routes/team.tsx"),
+  route("team/:slug", "routes/team.$slug.tsx"),
   route("services", "routes/services.tsx"),
   route("projects", "routes/projects.tsx"),
   route("projects/:slug", "routes/projects.$slug.tsx"),

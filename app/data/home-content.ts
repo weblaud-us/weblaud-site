@@ -1,4 +1,5 @@
 import { COMPANY_LOCATION_COPY, TIMELINE } from "~/lib/constants";
+import { CYBERSECURITY_PATH } from "./landing/links";
 import type { FaqItem } from "~/components/home/faq";
 
 export const HOME_PRICING_FAQ_ID = "home-faq-pricing";
@@ -54,6 +55,7 @@ export const SERVICE_LINKS = {
   ops: { to: "/solutions/operations-software", label: "See operations software" },
   saas: { to: "/solutions/saas-mvp", label: "See SaaS development" },
   mobile: { to: "/solutions/mobile-apps", label: "See mobile app development" },
+  cybersecurity: { to: CYBERSECURITY_PATH, label: "Explore cybersecurity" },
   product: { to: "/services#web-and-mobile", label: "See first-release options" },
 } as const;
 

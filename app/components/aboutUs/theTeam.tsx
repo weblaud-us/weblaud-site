@@ -1,203 +1,108 @@
-import { useState, useEffect, useCallback } from "react";
-import { useBlurAnimation } from "~/hooks/useBlurAnimation";
-import { blurAnimation } from "~/lib/animations";
-import { motion, AnimatePresence } from "framer-motion";
-import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
-import type { TeamMember } from "~/lib/types";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from "lucide-react";
+import { TeamPortrait } from "~/components/team/TeamPortrait";
+import { profilePath } from "~/lib/team-attribution";
+import type { PublicTeamMember } from "~/lib/types";
 
-interface TheTeamProps {
-  teamMembers: TeamMember[];
-}
+const control = "grid size-11 place-items-center rounded-full border border-white/20 hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-primary";
 
-const TheTeam = ({ teamMembers }: TheTeamProps) => {
+export default function TheTeam({ teamMembers }: { teamMembers: PublicTeamMember[] }) {
   const [active, setActive] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const count = teamMembers.length;
+  const rotating = !paused && !hovering && !reduced && count > 1;
 
-  const [titleRef, isTitleVisible] = useBlurAnimation<HTMLDivElement>();
-
-  const titleAnimation = blurAnimation(isTitleVisible, undefined, {
-    variant: "default",
-  });
-
-  const handleNext = useCallback(() => {
-    setActive((prev) => (prev + 1) % teamMembers.length);
-  }, [teamMembers.length]);
-
-  const handlePrev = useCallback(() => {
-    setActive((prev) => (prev - 1 + teamMembers.length) % teamMembers.length);
-  }, [teamMembers.length]);
-
-  const isActive = (index: number) => index === active;
-
-  // Auto-play
   useEffect(() => {
-    if (isPaused || teamMembers.length <= 1) return;
-    const interval = setInterval(() => {
-      handleNext();
-    }, 4500);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
-    return () => clearInterval(interval);
-  }, [isPaused, handleNext, teamMembers.length]);
-
-  // Keyboard navigation
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") handleNext();
-      if (e.key === "ArrowLeft") handlePrev();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleNext, handlePrev]);
+    if (!rotating) return;
+    const timer = window.setInterval(() => setActive((i) => (i + 1) % count), 4500);
+    return () => window.clearInterval(timer);
+  }, [rotating, count]);
 
-  const randomRotateY = (index: number) => {
-    // Deterministic angle based on index
-    const angles = [-6, 7, -4, 5, -8, 6, -3, 8];
-    return angles[index % angles.length];
-  };
-
-  if (teamMembers.length === 0) return null;
-
-  const currentMember = teamMembers[active] || teamMembers[0];
+  if (!count) return null;
+  const current = active % count;
+  const member = teamMembers[current];
+  const story = profilePath(member);
+  function step(delta: number) {
+    setPaused(true);
+    setActive((i) => (i + delta + count) % count);
+  }
 
   return (
-    <section className="relative bg-black text-white py-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
-      {/* Ambient background lighting */}
-      <div className="absolute top-10 left-10 w-72 h-72 rounded-full bg-primary/20 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-72 h-72 rounded-full bg-blue-600/20 blur-[120px] pointer-events-none" />
-
-      <div className="max-w-6xl mx-auto relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          {/* Left Text & Controls */}
-          <div
-            ref={titleRef}
-            className={`lg:col-span-6 space-y-6 ${titleAnimation.className}`}
-            style={titleAnimation.style}
-          >
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-barlow text-white tracking-tight leading-[1.15]">
-              Meet the team
-            </h2>
-
-            <p className="text-gray-300 font-barlow text-base sm:text-lg leading-relaxed max-w-lg">
-              You work directly with the senior engineers building your project. Before we start, we agree who leads the work, when we’ll meet, and how we’ll share progress across time zones.
-            </p>
-
-            {/* Active Team Member Name & Title */}
-            <div className="pt-2">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentMember._id}
-                  initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: -10, filter: "blur(6px)" }}
-                  transition={{ duration: 0.25, ease: "easeInOut" }}
-                  className="space-y-1"
-                >
-                  <h3 className="text-2xl font-bold font-barlow text-white tracking-tight">
-                    {currentMember.name}
-                  </h3>
-                  <p className="text-primary font-mono text-sm sm:text-base font-medium">
-                    {currentMember.title}
-                  </p>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            {/* Navigation Controls */}
-            <div className="flex items-center gap-3 pt-4">
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="Previous team member"
-                className="group flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.04] border border-white/[0.12] hover:border-primary/60 hover:bg-primary/10 transition-all duration-300 cursor-pointer shadow-lg active:scale-95"
-              >
-                <FiArrowLeft className="h-4 w-4 text-gray-300 group-hover:text-primary transition-transform duration-300 group-hover:-translate-x-0.5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="Next team member"
-                className="group flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.04] border border-white/[0.12] hover:border-primary/60 hover:bg-primary/10 transition-all duration-300 cursor-pointer shadow-lg active:scale-95"
-              >
-                <FiArrowRight className="h-4 w-4 text-gray-300 group-hover:text-primary transition-transform duration-300 group-hover:translate-x-0.5" />
-              </button>
-
-              <span className="text-xs font-mono text-gray-400 pl-3">
-                <span className="text-white font-bold">{active + 1}</span> / {teamMembers.length}
-              </span>
-            </div>
+    <section
+      aria-label="Meet the team"
+      aria-roledescription="carousel"
+      className="overflow-hidden bg-black px-5 py-20 text-white"
+      onMouseEnter={() => setHovering(true)}
+      onMouseLeave={() => setHovering(false)}
+      onFocus={(event) => {
+        if (!event.target.hasAttribute("data-rotation")) setPaused(true);
+      }}
+    >
+      <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <h2 className="font-barlow text-4xl font-bold tracking-tight lg:text-5xl">Meet the team</h2>
+          <p className="max-w-lg font-barlow text-lg leading-relaxed text-gray-300">
+            You work directly with the senior engineers building your project. Before we start, we agree who leads the work, when we’ll meet, and how we’ll share progress across time zones.
+          </p>
+          <Link to="/team" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline">
+            Meet the whole team <ArrowUpRight aria-hidden="true" size={18} />
+          </Link>
+          <div aria-live={rotating ? "off" : "polite"} aria-atomic="true" className="min-h-32 border-t border-white/15 pt-6 [overflow-wrap:anywhere]">
+            <h3 className="font-barlow text-3xl font-semibold">{member.name}</h3>
+            <p className="mt-1 text-gray-300">{member.title}</p>
+            {story && (
+              <Link to={story} aria-label={`Read story, ${member.name}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline">
+                Read story <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+            )}
           </div>
-
-          {/* Right 3D Rotating Stack Cards */}
-          <div
-            className="lg:col-span-6 relative w-full flex items-center justify-center py-6"
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-          >
-            <div className="relative h-[380px] sm:h-[440px] md:h-[480px] w-full max-w-[360px] sm:max-w-[400px]">
-              <AnimatePresence>
-                {teamMembers.map((member, index) => {
-                  const activeCard = isActive(index);
-                  const rot = randomRotateY(index);
-
-                  return (
-                    <motion.div
-                      key={member._id}
-                      initial={{
-                        opacity: 0,
-                        scale: 0.9,
-                        rotate: rot,
-                      }}
-                      animate={{
-                        opacity: activeCard ? 1 : 0.65,
-                        scale: activeCard ? 1 : 0.94,
-                        rotate: activeCard ? 0 : rot,
-                        zIndex: activeCard ? 40 : teamMembers.length + 2 - index,
-                        y: activeCard ? [0, -35, 0] : 0,
-                      }}
-                      exit={{
-                        opacity: 0,
-                        scale: 0.9,
-                        rotate: rot,
-                      }}
-                      transition={{
-                        duration: 0.45,
-                        ease: "easeInOut",
-                      }}
-                      className="absolute inset-0 origin-bottom rounded-3xl overflow-hidden bg-[#0e0e0e] border border-white/[0.12] shadow-2xl group hover:border-primary/50 transition-colors"
-                    >
-                      <div className="relative h-full w-full">
-                        <img
-                          src={member.avatar}
-                          alt={member.name}
-                          width={500}
-                          height={500}
-                          loading="lazy"
-                          className="w-full h-full object-cover grayscale contrast-105 group-hover:grayscale-0 group-hover:scale-102 transition-all duration-700"
-                          draggable={false}
-                        />
-
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
-
-                        {/* Card bottom info tag */}
-                        <div className="absolute bottom-0 left-0 right-0 p-6 space-y-1">
-                          <h3 className="text-2xl font-bold font-barlow text-white tracking-tight">
-                            {member.name}
-                          </h3>
-                          <p className="text-primary font-mono text-sm tracking-wide font-medium">
-                            {member.title}
-                          </p>
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
+          {count > 1 && (
+            <div
+              className="flex items-center gap-3"
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                event.preventDefault();
+                step(event.key === "ArrowLeft" ? -1 : 1);
+              }}
+            >
+              <button type="button" className={control} aria-label="Previous team member" onClick={() => step(-1)}><ArrowLeft size={19} /></button>
+              <button type="button" className={control} aria-label="Next team member" onClick={() => step(1)}><ArrowRight size={19} /></button>
+              {!reduced && (
+                <button type="button" data-rotation="" className={control} aria-label={paused ? "Resume rotation" : "Pause rotation"} onClick={() => setPaused(!paused)}>
+                  {paused ? <Play size={16} /> : <Pause size={16} />}
+                </button>
+              )}
+              <span className="ml-2 font-mono text-sm text-gray-400">{current + 1} / {count}</span>
             </div>
-          </div>
+          )}
+        </div>
+        <div aria-hidden="true" className="relative mx-auto aspect-[4/5] w-[90%] max-w-sm">
+          {teamMembers.map((person, i) => (
+            <div
+              key={person._id}
+              className="absolute inset-0 overflow-hidden rounded-3xl bg-card-bg shadow-xl motion-safe:transition-[transform,opacity] motion-safe:duration-300"
+              style={{
+                transform: current === i ? "none" : `rotate(${i % 2 ? 7 : -6}deg) scale(0.96)`,
+                zIndex: current === i ? count : i,
+                opacity: current === i ? 1 : 0.55,
+              }}
+            >
+              <TeamPortrait member={person} sizes="(min-width: 480px) 384px, 85vw" />
+            </div>
+          ))}
         </div>
       </div>
     </section>
   );
-};
-
-export default TheTeam;
+}

@@ -1,8 +1,8 @@
 import type { CoreOffering } from "~/lib/types";
-import { AI_VOICE_RECEPTIONISTS_PATH, AI_WORKFLOW_AUTOMATION_PATH } from "./landing/links";
+import { AI_VOICE_RECEPTIONISTS_PATH, AI_WORKFLOW_AUTOMATION_PATH, CYBERSECURITY_PATH } from "./landing/links";
 
 /**
- * Weblaud's three core offerings, in the order llms.txt, /answers and the
+ * Weblaud's core offerings, in the order llms.txt, /answers and the
  * Organization JSON-LD present them. Kept small (no page copy) because the
  * root layout imports it on every page.
  */
@@ -34,6 +34,13 @@ export const CORE_OFFERINGS: CoreOfferingInfo[] = [
     path: AI_WORKFLOW_AUTOMATION_PATH,
     summary:
       "Workflows that read forms and documents, route work and update the systems a team already uses, with human review for the exceptions it chooses.",
+  },
+  {
+    id: "cybersecurity",
+    label: "Cybersecurity",
+    path: CYBERSECURITY_PATH,
+    summary:
+      "Fixed-fee security reviews for websites, apps, APIs and cloud infrastructure, with prioritized fixes and verification. Optional monthly support covers recurring reviews, patch assistance and reporting.",
   },
 ];
 

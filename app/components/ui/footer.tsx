@@ -30,6 +30,7 @@ export const footerNavGroups = [
     links: [
       { label: "Home", href: "/" },
       { label: "About", href: "/aboutus" },
+      { label: "Meet the team", href: "/team" },
       { label: "Career", href: "/career" },
       { label: "Contact", href: "/contact" },
       // Existing clients had no way back into the portal from the site.

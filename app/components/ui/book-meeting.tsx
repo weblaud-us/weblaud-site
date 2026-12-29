@@ -4,7 +4,17 @@ import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-m
 import { useState } from "react";
 import { FiCalendar, FiArrowUpRight } from "react-icons/fi";
 
-const BookMeeting = () => {
+type BookMeetingProps = {
+  title?: string;
+  topic?: string;
+  description?: string;
+};
+
+const BookMeeting = ({
+  title = "Talk to a senior engineer",
+  topic = "Project scoping",
+  description,
+}: BookMeetingProps) => {
   const [consultationRef, isConsultationVisible] = useBlurAnimation();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -31,16 +41,16 @@ const BookMeeting = () => {
             </div>
             <div>
               <h2 className="text-white font-barlow font-bold text-xl sm:text-2xl tracking-tight">
-                Talk to a senior engineer
+                {title}
               </h2>
               <p className="mt-1 text-[11px] font-mono font-semibold uppercase tracking-wider text-primary">
-                Project scoping
+                {topic}
               </p>
             </div>
           </div>
 
           <p className="text-gray-300 font-barlow text-sm leading-relaxed">
-            Bring the workflow you want to fix or the product you need to launch. We’ll talk through what a first release could cover.
+            {description ?? "Bring the workflow you want to fix or the product you need to launch. We’ll talk through what a first release could cover."}
           </p>
 
           <button

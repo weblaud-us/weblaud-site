@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ArrowRight, PanelsTopLeft, PhoneCall, Workflow } from "lucide-react";
+import { ArrowRight, PanelsTopLeft, PhoneCall, ShieldCheck, Workflow } from "lucide-react";
 import { COMPANY, WHITE_LABEL_PATH } from "~/lib/constants";
 import type { Route } from "./+types/services";
 import BannerOurServices from "~/components/services/bannerOurServices";
@@ -7,7 +7,14 @@ import OurServices from "~/components/services/ourServices";
 import Discuss from "~/components/aboutUs/discuss";
 import FAQ, { type FaqItem } from "~/components/home/faq";
 import SolutionLinks from "~/components/services/solutionLinks";
-import { AI_WORKFLOW_AUTOMATION_PATH, AI_VOICE_RECEPTIONISTS_PATH } from "~/data/landing/links";
+import { DigitalPartnerFeature, PARTNER_SUMMARY } from "~/components/services/DigitalPartnerFeature";
+import {
+  AI_WORKFLOW_AUTOMATION_PATH,
+  AI_VOICE_RECEPTIONISTS_PATH,
+  CYBERSECURITY_PATH,
+  CYBERSECURITY_QUOTE_PATH,
+  DIGITAL_PARTNER_PATH,
+} from "~/data/landing/links";
 import { fetchOptional, resolveMediaUrl } from "~/lib/api.server";
 import { optimizeMediaUrl } from "~/lib/media";
 import type { AdminService } from "~/lib/types";
@@ -52,6 +59,20 @@ const SERVICE_SECTIONS = [
     links: [
       { label: "Explore SaaS MVP development", to: "/solutions/saas-mvp" },
       { label: "Explore mobile app development", to: "/solutions/mobile-apps" },
+    ],
+  },
+  {
+    id: "cybersecurity",
+    path: CYBERSECURITY_PATH,
+    icon: <ShieldCheck className="size-10" />,
+    title: "Cybersecurity",
+    description:
+      "Find out which risks to address first in your web apps, APIs, and cloud settings. We can help fix the issues you choose and verify the changes.",
+    detail:
+      "Start with a one-time review. Optional monthly support includes recurring checks, patch assistance, and a progress report.",
+    links: [
+      { label: "Explore cybersecurity", to: CYBERSECURITY_PATH },
+      { label: "Request a security quote", to: CYBERSECURITY_QUOTE_PATH },
     ],
   },
 ];
@@ -112,7 +133,7 @@ const SERVICES_FAQS: FaqItem[] = [
     _id: "services-faq-1",
     question: "What services does Weblaud LLC provide?",
     answer:
-      "We build AI workflows, voice receptionists, knowledge assistants, operations portals, B2B web apps, and cross-platform mobile apps. We also build live application features and deliver projects for agency partners.",
+      "We build AI workflows, voice receptionists, knowledge assistants, operations portals, B2B web apps, and cross-platform mobile apps. We also offer cybersecurity reviews and deliver projects for agency partners. Digital Partnership gives you one manager for ongoing marketing, software, automation and security work.",
   },
   {
     _id: "services-faq-2",
@@ -131,6 +152,12 @@ const SERVICES_FAQS: FaqItem[] = [
     question: "Can you support the software after launch?",
     answer:
       "Yes. We scope monitoring, backups, maintenance, and response targets with you before handover.",
+  },
+  {
+    _id: "services-faq-5",
+    question: "Can you review the security of an existing app?",
+    answer:
+      "Yes. We agree on which apps, APIs, and cloud resources you authorize us to review and quote a fixed fee. You get a prioritized list of findings. We can include fixes and verification in the scope and quote monthly support separately.",
   },
 ];
 
@@ -154,8 +181,8 @@ export function headers() {
 }
 
 export function meta(_: Route.MetaArgs) {
-  const title = "Software Engineering Services | Weblaud";
-  const description = "Explore AI automation, voice receptionists, knowledge assistants, operations portals, SaaS, and mobile apps. Agree on scope and price before work begins.";
+  const title = "Software Engineering & Cybersecurity Services | Weblaud";
+  const description = "Explore Digital Partnership, AI automation, web and mobile apps, and cybersecurity reviews. Get a quote for a project or ongoing support.";
   return [
     { title },
     {
@@ -191,8 +218,9 @@ export function meta(_: Route.MetaArgs) {
       "script:ld+json": {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        name: "Weblaud LLC Software Engineering Services",
+        name: "Weblaud LLC Software Engineering and Cybersecurity Services",
         itemListElement: [
+          { "@type": "Service", name: "Digital Partnership", description: PARTNER_SUMMARY, url: `${COMPANY.url}${DIGITAL_PARTNER_PATH}` },
           ...SERVICE_SECTIONS.map(({ id, path, title, description }) => ({
             "@type": "Service",
             name: title,
@@ -245,6 +273,7 @@ const Services = ({ loaderData }: Route.ComponentProps) => {
   return (
     <>
       <BannerOurServices />
+      <DigitalPartnerFeature />
       <OurServices sections={SERVICE_SECTIONS} services={loaderData.services} />
       <section aria-labelledby="agency-partnership-heading" className="bg-black px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 rounded-2xl border border-primary/25 bg-card-bg p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">

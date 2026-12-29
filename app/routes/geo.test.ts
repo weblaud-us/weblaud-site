@@ -1,6 +1,8 @@
 import { RouterContextProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchOptional } from "~/lib/api.server";
+import { loadPublicTeam } from "~/lib/team.server";
+import type { PublicTeamMember } from "~/lib/types";
 import { BOOKING_URL, COMPANY_ENTITY_STATEMENT } from "~/lib/constants";
 import { buildLandingMeta } from "~/lib/landing-schema";
 import { buildSiteJsonLd } from "~/lib/site-schema";
@@ -11,6 +13,8 @@ import { loader as loadRobots } from "./robots.txt";
 import { loader as loadSitemap } from "./sitemap.xml";
 import { loader as loadLlms } from "./llms.txt";
 import { loader as loadLlmsFull } from "./llms-full.txt";
+
+vi.mock("~/lib/team.server", () => ({ loadPublicTeam: vi.fn(async () => []) }));
 
 vi.mock("~/lib/api.server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/lib/api.server")>()),
@@ -33,6 +37,7 @@ const ldEntries = (meta: Array<Record<string, unknown>>) =>
 
 afterEach(() => {
   vi.mocked(fetchOptional).mockReset();
+  vi.mocked(loadPublicTeam).mockReset();
 });
 
 describe("robots.txt", () => {
@@ -53,6 +58,9 @@ describe("sitemap.xml", () => {
   it("lists /answers and every answer, with landing pages dated by their own updatedAt", async () => {
     backendEmpty();
     const xml = await (await loadSitemap(args("/sitemap.xml"))).text();
+    expect(xml.match(/<loc>https:\/\/weblaud\.com\/team<\/loc>/g)).toHaveLength(1);
+    expect(xml).toContain("<loc>https://weblaud.com/team</loc>\n    <changefreq>");
+    expect(xml).not.toContain("https://weblaud.com/team/");
     expect(xml).toContain("<loc>https://weblaud.com/answers</loc>");
     for (const answer of answers) {
       expect(xml).toContain(`<loc>https://weblaud.com/answers/${answer.slug}</loc>\n    <lastmod>${answer.updatedAt}</lastmod>`);
@@ -63,16 +71,20 @@ describe("sitemap.xml", () => {
 });
 
 describe("llms.txt", () => {
-  it("leads with the entity statement, the three core offerings and every buyer answer", async () => {
+  it("leads with the entity statement, the four core offerings and every buyer answer", async () => {
     backendEmpty();
     const response = await loadLlms(args("/llms.txt"));
     const body = await response.text();
     expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
     expect(body.startsWith(`# Weblaud LLC\n> ${COMPANY_ENTITY_STATEMENT}\n`)).toBe(true);
     expect(body).toContain("## Core offerings");
+    expect(body.match(/\(https:\/\/weblaud\.com\/team\)/g)).toHaveLength(1);
+    expect(body).not.toContain("https://weblaud.com/team/");
     expect(body).toContain("- [AI Voice Receptionists](https://weblaud.com/solutions/ai-voice-receptionists): ");
     expect(body).toContain("- [Custom Web Engineering](https://weblaud.com/services): ");
     expect(body).toContain("- [AI Workflow Automation](https://weblaud.com/solutions/ai-workflow-automation): ");
+    expect(body).toContain("- [Cybersecurity](https://weblaud.com/solutions/cybersecurity): ");
+    expect(body).toContain("https://weblaud.com/contact?service=cybersecurity#project-details");
     expect(body).toContain("- [Buyer answers](https://weblaud.com/answers): ");
     for (const answer of answers) {
       const card = answerCard(answer);
@@ -87,10 +99,61 @@ describe("llms.txt", () => {
     backendEmpty();
     const body = await (await loadLlmsFull(args("/llms-full.txt"))).text();
     expect(body).toContain("SECTION 5: BUYER ANSWERS");
+    expect(body).toContain("https://weblaud.com/solutions/cybersecurity");
+    expect(body).toContain("https://weblaud.com/contact?service=cybersecurity#project-details");
     for (const answer of answers) {
       expect(body).toContain(`# ${answer.headline}`);
       expect(body).toContain(`Canonical page: https://weblaud.com/answers/${answer.slug}`);
     }
+  });
+});
+
+describe("team discovery", () => {
+  const member: PublicTeamMember = {
+    _id: "a", name: "Test [writer]", title: "Engineer\n# Test", isActive: true, order: 1, createdAt: "", social: {},
+    slug: "test-writer", headline: "Test opener", publicUpdatedAt: "2026-12-10T22:01:23.000Z",
+  };
+
+  it("includes only live URLs, escapes link labels and drops withdrawn stories on refresh", async () => {
+    backendEmpty();
+    vi.mocked(loadPublicTeam).mockResolvedValue([
+      member,
+      { ...member, _id: "b", name: "Hidden", isActive: false, slug: "hidden" },
+      { ...member, _id: "c", name: "Draft", slug: undefined, headline: undefined },
+    ]);
+    const sitemap = await loadSitemap(args("/sitemap.xml"));
+    const links = await loadLlms(args("/llms.txt"));
+    const xml = await sitemap.text();
+    const md = await links.text();
+    for (const response of [sitemap, links]) expect(response.headers.get("Cache-Control")).toBe("no-store");
+    for (const body of [xml, md]) {
+      expect(body.match(/https:\/\/weblaud\.com\/team\/test-writer/g)).toHaveLength(1);
+      expect(body).not.toContain("/team/hidden");
+      expect(body).not.toContain("Draft");
+    }
+    expect(xml).toContain("<loc>https://weblaud.com/team/test-writer</loc>\n    <lastmod>2026-12-10</lastmod>");
+    expect(md).toContain("[Test \\[writer\\]](https://weblaud.com/team/test-writer) — Engineer # Test");
+    expect(loadPublicTeam).toHaveBeenCalledTimes(2);
+
+    vi.mocked(loadPublicTeam).mockResolvedValue([{ ...member, slug: undefined, headline: undefined }]);
+    expect(await (await loadSitemap(args("/sitemap.xml"))).text()).not.toContain("/team/test-writer");
+    expect(await (await loadLlms(args("/llms.txt"))).text()).not.toContain("/team/test-writer");
+  });
+
+  it("uses one roster for all article and reviewer credits in the full feed", async () => {
+    vi.mocked(loadPublicTeam).mockResolvedValue([{ ...member, name: "Sakib Al Jaber", title: "Test editor" }]);
+    vi.mocked(fetchOptional).mockImplementation(async (path, fallback) => path === "/insights"
+      ? [{ title: "Test article", slug: "test", author: { name: "Sakib Al Jaber", role: "Earlier role" }, keyTakeaways: [], content: [] }]
+      : fallback);
+    const response = await loadLlmsFull(args("/llms-full.txt"));
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const body = await response.text();
+    const link = "[Sakib Al Jaber](https://weblaud.com/team/test-writer)";
+    expect(body).toContain(`Author: ${link} (Test editor)`);
+    expect(body).toContain(`${link}, Test editor at Weblaud`);
+    expect(body).not.toContain("Earlier role");
+    expect(body).not.toContain(member.headline);
+    expect(loadPublicTeam).toHaveBeenCalledOnce();
   });
 });
 
@@ -106,8 +169,20 @@ describe("structured data", () => {
       "AI Voice Receptionists",
       "Custom Web Engineering",
       "AI Workflow Automation",
+      "Cybersecurity",
     ]);
     expect(site).toMatchObject({ "@id": "https://weblaud.com/#website", name: "Weblaud", publisher: { "@id": org["@id"] } });
+  });
+
+  it("publishes cybersecurity as a service without an estimated price", () => {
+    const page = getSolutionPage("cybersecurity")!;
+    const meta = buildLandingMeta(page, { serviceRange: serviceRangeForPath(page.path) });
+    const url = "https://weblaud.com/solutions/cybersecurity";
+    expect(meta).toContainEqual({ tagName: "link", rel: "canonical", href: url });
+    const service = ldEntries(meta).find((entry) => entry["@type"] === "Service");
+    expect(service).toMatchObject({ name: "Cybersecurity", url });
+    expect(service).not.toHaveProperty("offers");
+    expect(priceRows().some((row) => row.path === page.path)).toBe(false);
   });
 
   it("adds a Service offer with the visible price range to service pages, and dates every landing page", () => {
@@ -158,5 +233,19 @@ describe("text cache", () => {
     await cachedText("z", 0, build);
     await cachedText("z", 0, build);
     expect(build).toHaveBeenCalledTimes(2);
+  });
+
+  it("expires a cached publication at the minute boundary", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(0);
+    try {
+      const build = vi.fn().mockResolvedValueOnce("published").mockResolvedValueOnce("withdrawn");
+      expect(await cachedText("team", 60_000, build)).toBe("published");
+      now.mockReturnValue(59_999);
+      expect(await cachedText("team", 60_000, build)).toBe("published");
+      now.mockReturnValue(60_000);
+      expect(await cachedText("team", 60_000, build)).toBe("withdrawn");
+    } finally {
+      now.mockRestore();
+    }
   });
 });

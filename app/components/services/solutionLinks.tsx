@@ -21,10 +21,10 @@ export default function SolutionLinks() {
             className="mb-4"
           />
           <h2 className="text-white font-barlow font-bold text-2xl md:text-3xl tracking-tight">
-            What are you building?
+            What do you need help with?
           </h2>
         </div>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {landingLinksIn("solutions").map((link) => (
             <li key={link.path}>
               <Link

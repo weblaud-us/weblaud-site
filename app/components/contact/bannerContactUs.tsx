@@ -4,7 +4,7 @@ import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-m
 import { useState } from "react";
 import { FiMail } from "react-icons/fi";
 
-const BannerContactUs = () => {
+const BannerContactUs = ({ isSecurityQuote, isPartnership }: { isSecurityQuote: boolean; isPartnership: boolean }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
@@ -12,11 +12,15 @@ const BannerContactUs = () => {
       <HeroBanner
         badge={{
           icon: <FiMail className="size-3.5" aria-hidden="true" />,
-          text: "Project inquiries",
+          text: isPartnership ? "Digital Partnership" : isSecurityQuote ? "Cybersecurity" : "Project inquiries",
         }}
         title="Talk to Weblaud"
-        description="Share the work you want to fix or the product you need to launch."
-        button={{ text: "Send project details", href: "#project-details" }}
+        description={isPartnership
+          ? "Tell us where work gets stuck. We’ll discuss what to improve first and how ongoing support could help."
+          : isSecurityQuote
+          ? "Discuss a one-time security review or ongoing support for your applications, APIs and cloud infrastructure."
+          : "Share the work you want to fix or the product you need to launch."}
+        button={{ text: isPartnership ? "Discuss a partnership" : isSecurityQuote ? "Request a security quote" : "Send project details", href: "#project-details" }}
         secondaryButton={{ text: "Book a call", onClick: () => setIsModalOpen(true) }}
         image={{
           src: contactImage,

@@ -105,7 +105,9 @@ export function buildLandingMeta(config: LandingPageConfig, extras: LandingMetaE
         ],
       },
     },
-    ...(extras.serviceRange ? [{ "script:ld+json": serviceSchema(config, pageUrl, extras.serviceRange) }] : []),
+    ...(extras.serviceRange || config.serviceOptions
+      ? [{ "script:ld+json": serviceSchema(config, pageUrl, extras.serviceRange) }]
+      : []),
     ...(extras.priceRows?.length ? [{ "script:ld+json": priceCatalogSchema(pageUrl, extras.priceRows) }] : []),
     { tagName: "link", rel: "canonical", href: pageUrl },
     markdownAlternate(pageUrl),
@@ -121,24 +123,26 @@ function priceSpecification(range: UsdRange) {
   };
 }
 
-function serviceSchema(config: LandingPageConfig, pageUrl: string, range: UsdRange) {
+function serviceSchema(config: LandingPageConfig, pageUrl: string, range?: UsdRange) {
   return {
     "@context": "https://schema.org",
     "@type": "Service",
     "@id": `${pageUrl}#service`,
-    name: config.h1,
+    name: config.serviceOptions ? config.breadcrumbName : config.h1,
     serviceType: config.breadcrumbName,
     description: config.articleBody,
     url: pageUrl,
     provider: ORG_REF,
     areaServed: COMPANY.areaServed,
-    offers: {
-      "@type": "Offer",
-      url: pageUrl,
-      priceCurrency: range.currency,
-      priceSpecification: priceSpecification(range),
-      seller: ORG_REF,
-    },
+    ...(range && {
+      offers: {
+        "@type": "Offer",
+        url: pageUrl,
+        priceCurrency: range.currency,
+        priceSpecification: priceSpecification(range),
+        seller: ORG_REF,
+      },
+    }),
   };
 }
 

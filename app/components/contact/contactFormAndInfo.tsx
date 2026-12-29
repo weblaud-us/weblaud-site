@@ -24,6 +24,7 @@ import {
 } from "~/lib/leads";
 import { track } from "~/lib/analytics";
 import { COMPANY } from "~/lib/constants";
+import { DIGITAL_PARTNER_CONTACT_PATH, DIGITAL_PARTNER_SERVICE } from "~/data/landing/links";
 import { LazyBookingModal as BookingModal } from "../ui/lazy-booking-modal";
 
 type FormData = {
@@ -38,12 +39,22 @@ type FormData = {
   /** Optional qualifiers — see BUDGET_OPTIONS / TIMELINE_OPTIONS. */
   budget: string;
   timeline: string;
+  currentTools?: string;
+  recurringNeeds?: string;
+  monthlyBudget?: string;
   /** Honeypot — hidden from humans, irresistible to bots. */
   website: string;
 };
 
-const ContactFormAndInfo = () => {
+const partnershipFields = [
+  { name: "currentTools", label: "Current tools", hint: "Website or booking software", maxLength: 200 },
+  { name: "recurringNeeds", label: "What needs regular attention?", hint: "Daily missed call review", maxLength: 400 },
+  { name: "monthlyBudget", label: "Monthly budget", hint: "Amount and currency", maxLength: 60 },
+] as const;
+
+const ContactFormAndInfo = ({ isSecurityQuote, isPartnership }: { isSecurityQuote: boolean; isPartnership: boolean }) => {
   const rootData = useRouteLoaderData<typeof rootLoader>("root");
+  const initialMessage = isSecurityQuote ? "I’d like a quote for cybersecurity services." : "";
 
   const fetcher = useFetcher<{ ok?: boolean; error?: string }>();
   const isSending = fetcher.state !== "idle";
@@ -58,21 +69,34 @@ const ContactFormAndInfo = () => {
   const mountedAt = useRef(Date.now());
   // The success effect below runs after reset(), so remember the answer here.
   const submittedHeardAbout = useRef("");
+  const submittedPartnership = useRef(false);
+  // Leave room for the two optional notes and their labels in the 5,000 character brief.
+  const messageLimit = isPartnership ? 4300 : 5000;
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields },
+    getValues,
     reset,
+    resetField,
     setValue,
     watch,
   } = useForm<FormData>({
     defaultValues: {
       countryCode: "+1",
+      message: initialMessage,
     },
   });
 
   const currentCountryCode = watch("countryCode") || "+1";
+
+  // A query-only navigation can reuse this form. Keep a visitor's draft intact.
+  useEffect(() => {
+    if (!dirtyFields.message && getValues("message") !== initialMessage) {
+      resetField("message", { defaultValue: initialMessage });
+    }
+  }, [initialMessage, dirtyFields.message, getValues, resetField]);
 
   useEffect(() => {
     if (fetcher.state !== "idle" || !fetcher.data) return;
@@ -82,6 +106,7 @@ const ContactFormAndInfo = () => {
       track("generate_lead", {
         form: "contact",
         heard_about: submittedHeardAbout.current || undefined,
+        service: submittedPartnership.current ? DIGITAL_PARTNER_SERVICE : undefined,
       });
       reset();
     }
@@ -89,6 +114,7 @@ const ContactFormAndInfo = () => {
 
   const onSubmit = (data: FormData) => {
     submittedHeardAbout.current = data.heardAbout ?? "";
+    submittedPartnership.current = isPartnership;
     fetcher.submit(
       {
         firstName: data.firstName,
@@ -97,13 +123,18 @@ const ContactFormAndInfo = () => {
         phone: data.phoneNumber ? `${data.countryCode} ${data.phoneNumber}` : "",
         message: data.message,
         heardAbout: data.heardAbout ?? "",
-        budget: data.budget ?? "",
-        timeline: data.timeline ?? "",
+        ...(isPartnership
+          ? {
+              currentTools: data.currentTools ?? "",
+              recurringNeeds: data.recurringNeeds ?? "",
+              monthlyBudget: data.monthlyBudget ?? "",
+            }
+          : { budget: data.budget ?? "", timeline: data.timeline ?? "" }),
         website: data.website ?? "",
         renderedAt: String(mountedAt.current),
         captchaToken: captcha.token ?? "",
       },
-      { method: "post" },
+      { method: "post", action: isPartnership ? DIGITAL_PARTNER_CONTACT_PATH : undefined },
     );
     // No second, browser-side email here anymore. A Web3Forms call used to
     // fire from this function with its access key shipped in the client
@@ -133,10 +164,14 @@ const ContactFormAndInfo = () => {
               </div>
               <div>
                 <h2 id="project-details-title" className="text-white font-barlow font-bold text-2xl sm:text-3xl tracking-tight">
-                  Tell us about your project
+                  {isPartnership ? "Discuss a digital partnership" : isSecurityQuote ? "Request a security quote" : "Tell us about your project"}
                 </h2>
                 <p className="mt-1.5 max-w-prose font-barlow text-sm leading-relaxed text-gray-400">
-                  What’s taking too much time, or what do you need to launch? Tell us what happens today and what you want to change. A few sentences are enough.
+                  {isPartnership
+                    ? "Tell us about your business and what you’d like us to manage. We’ll discuss the fit and quote any paid assessment before work starts."
+                    : isSecurityQuote
+                    ? "Tell us which website, app, API or cloud environment you want reviewed and whether you need a one-time review, monthly support or both."
+                    : "What’s taking too much time, or what do you need to launch? Tell us what happens today and what you want to change. A few sentences are enough."}
                 </p>
               </div>
             </div>
@@ -148,10 +183,10 @@ const ContactFormAndInfo = () => {
               >
                 <p className="flex items-center gap-2 text-white font-barlow font-semibold text-lg">
                   <FiCheckCircle className="w-5 h-5 text-emerald-400 shrink-0" aria-hidden="true" />
-                  We received your project details.
+                  {isPartnership ? "We received your partnership inquiry." : isSecurityQuote ? "We received your security quote request." : "We received your project details."}
                 </p>
                 <p className="text-sm text-gray-300 font-barlow leading-relaxed">
-                  We’ll review them and reply by email with the next step.
+                  We’ll review your message and reply by email with the next step.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
@@ -349,10 +384,14 @@ const ContactFormAndInfo = () => {
               {/* Message */}
               <div className="space-y-1.5">
                 <label htmlFor="contact-message" className="text-xs font-mono uppercase tracking-wider text-gray-400 font-medium">
-                  What would you like to fix or build? <span className="text-primary" aria-hidden="true">*</span>
+                  {isPartnership ? "What business problem would you like to solve?" : isSecurityQuote ? "What would you like us to review?" : "What would you like to fix or build?"} <span className="text-primary" aria-hidden="true">*</span>
                 </label>
                 <p id="contact-message-example" className="mb-2 rounded-lg border-l-2 border-primary/30 bg-primary/[0.05] px-3 py-2 font-barlow text-xs leading-relaxed text-gray-400 sm:text-sm">
-                  For example, “We spend several hours a week copying order details from email into our CRM. We’d like staff to review exceptions in one place.”
+                  {isPartnership
+                    ? "For example, “We lose track of requests that come in after closing.” Leave out patient information, customer records, passwords and other private details."
+                    : isSecurityQuote
+                    ? "A brief overview is enough. Please leave out passwords, API keys, other credentials and sensitive technical details."
+                    : "For example, “We spend several hours a week copying order details from email into our CRM. We’d like staff to review exceptions in one place.”"}
                 </p>
                 <div className="relative">
                   <div className="absolute top-3.5 left-3.5 flex items-center pointer-events-none z-10 text-gray-400">
@@ -360,19 +399,15 @@ const ContactFormAndInfo = () => {
                   </div>
                   <textarea
                     id="contact-message"
+                    defaultValue={initialMessage}
                     aria-required="true"
                     aria-invalid={!!errors.message}
                     aria-describedby={errors.message ? "contact-message-example contact-message-error" : "contact-message-example"}
                     {...register("message", {
-                      required: "Add at least 10 characters about your project.",
-                      minLength: {
-                        value: 10,
-                        message: "Add at least 10 characters about your project.",
-                      },
-                      // Matches CreateContactDto's cap — project briefs run long.
+                      validate: (value) => value.trim().length >= 10 || "Describe what you need in at least 10 characters.",
                       maxLength: {
-                        value: 5000,
-                        message: "Message must not exceed 5,000 characters",
+                        value: messageLimit,
+                        message: `Use at most ${messageLimit.toLocaleString("en-US")} characters.`,
                       },
                     })}
                     rows={4}
@@ -391,7 +426,25 @@ const ContactFormAndInfo = () => {
                 )}
               </div>
 
-              {/* Optional qualifiers — so the reply is a plan for this project, not a generic pitch. */}
+              {isPartnership ? (
+                <div className="space-y-4">
+                  {partnershipFields.map(({ name, label, hint, maxLength }) => (
+                    <div key={name} className="space-y-1.5">
+                      <label htmlFor={`contact-${name}`} className="block text-xs font-mono uppercase tracking-wider text-gray-400 font-medium">
+                        {label} <span className="normal-case tracking-normal">(optional)</span>
+                      </label>
+                      <input
+                        id={`contact-${name}`}
+                        type="text"
+                        maxLength={maxLength}
+                        {...register(name)}
+                        placeholder={hint}
+                        className="w-full min-h-11 bg-black/60 border border-white/[0.08] focus:border-primary/60 focus:bg-black/90 rounded-xl px-4 py-3 text-white font-barlow text-sm placeholder:text-gray-400 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 md:gap-4">
                 <div className="space-y-1.5">
                   <label
@@ -439,6 +492,8 @@ const ContactFormAndInfo = () => {
                 </div>
               </div>
 
+              )}
+
               {/* Optional — feeds the lead-source report in the admin dashboard. */}
               <div className="space-y-1.5">
                 <label
@@ -484,7 +539,7 @@ const ContactFormAndInfo = () => {
                 disabled={isSending || !captcha.ready}
                 className="group/btn relative w-full h-[46px] px-6 rounded-[10px] text-sm font-semibold font-barlow text-white bg-primary-solid shadow-[0_2px_12px_rgba(10,132,255,0.4)] hover:bg-primary-solid-hover hover:shadow-[0_4px_20px_rgba(10,132,255,0.5)] hover:-translate-y-[2px] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-98"
               >
-                <span>{isSending ? "Sending…" : "Send project details"}</span>
+                <span>{isSending ? "Sending…" : isPartnership ? "Send partnership inquiry" : isSecurityQuote ? "Request a security quote" : "Send project details"}</span>
                 {!isSending && (
                   <FiSend className="w-4 h-4 group-hover/btn:translate-x-1 group-hover/btn:-translate-y-0.5 transition-transform" />
                 )}
@@ -497,7 +552,15 @@ const ContactFormAndInfo = () => {
           {/* Right Info & Consultation (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
             <ContactInfo contactInfo={rootData?.contactInfo ?? null} />
-            <BookMeeting />
+            <BookMeeting
+              title={isPartnership ? "Discuss ongoing support" : undefined}
+              topic={isPartnership ? "Digital Partnership" : undefined}
+              description={isPartnership
+                ? "Tell us what your team manages today and where you need regular support. We’ll discuss a practical first step."
+                : isSecurityQuote
+                ? "Tell us which systems matter most to your team. We’ll discuss the scope of a review and the support you may need afterward."
+                : undefined}
+            />
           </div>
         </div>
       </div>

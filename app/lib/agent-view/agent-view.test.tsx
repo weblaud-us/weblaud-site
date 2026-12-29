@@ -18,6 +18,13 @@ import { agentDocForPath, agentDocPaths, hasAgentDoc } from "./docs.server";
 import { agentViewMiddleware } from "./middleware.server";
 import { aiAgentName, chooseAgentView, markdownPreferred, mirrorView } from "./negotiate";
 
+vi.mock("~/lib/team.server", () => ({
+  loadPublicTeam: async () => [{
+    _id: "reviewer", name: "Sakib Al Jaber", title: "Test reviewer", isActive: true,
+    slug: "test-reviewer", headline: "Test story",
+  }],
+}));
+
 vi.mock("~/lib/api.server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/lib/api.server")>()),
   fetchOptional: vi.fn(async (path: string, fallback: unknown) => path === "/insights"
@@ -249,6 +256,9 @@ function docTexts(doc: AgentDoc): string[] {
       case "paragraph":
         texts.push(block.text);
         break;
+      case "byline":
+        texts.push(block.prefix + block.name + block.suffix);
+        break;
       case "list":
         texts.push(...block.items);
         break;
@@ -285,7 +295,7 @@ async function renderHumanPage(path: string): Promise<string> {
   if (first === "answers" && !second) {
     element = <AnswersIndex loaderData={loadAnswersIndex()} />;
   } else if (first === "answers") {
-    element = <AnswerRoute loaderData={loadAnswer(loaderArgs({ slug: second }))} />;
+    element = <AnswerRoute loaderData={await loadAnswer(loaderArgs({ slug: second }))} />;
   } else if (first === "solutions") {
     const loaderData = await loadSolution(loaderArgs({ slug: second }));
     element = <SolutionSlugPage loaderData={loaderData} />;
@@ -318,11 +328,38 @@ describe("agent views match their human pages", () => {
     expect(paths).toContain("/answers");
     expect(paths).toContain("/answers/dental-ai-receptionist-cliniko");
     expect(paths).toContain("/solutions/ai-workflow-automation");
+    expect(paths).toContain("/solutions/cybersecurity");
+    expect(paths).toContain("/solutions/digital-partner");
     expect(paths).toContain("/software-development-cost");
     expect(paths).toContain("/products/laudline");
     for (const path of paths) expect(hasAgentDoc(path)).toBe(true);
     expect(hasAgentDoc("/")).toBe(false);
     expect(hasAgentDoc("/services")).toBe(false);
+  });
+
+  it("offers a security quote and a call without steering clients to the free website audit or calculator", async () => {
+    const html = await renderHumanPage("/solutions/cybersecurity");
+    const main = html.match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? "";
+    expect(main).toContain('href="/contact?service=cybersecurity#project-details"');
+    expect(main).toContain('href="/solutions/cybersecurity#service-options"');
+    expect(main).toContain('id="service-options"');
+    expect(main).toContain("One-time security review");
+    expect(main).toContain("Monthly security support");
+    expect(main).toContain("Book a call");
+    expect(main).not.toMatch(/href="\/(audit|calculator)"/);
+  });
+
+  it("offers a defined partnership assessment, call and written inquiry without project estimates", async () => {
+    const html = await renderHumanPage("/solutions/digital-partner");
+    const main = html.match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? "";
+    expect(main.match(/<h1\b/g)).toHaveLength(1);
+    for (const phrase of ["Your external digital department", "Dental practice demo", "paid assessment", "Your first 90 days", "Essential", "Growth", "Strategic", "monthly report", "quote in taka"]) {
+      expect(main).toContain(phrase);
+    }
+    expect(main).toContain('href="/contact?service=digital-partner#project-details"');
+    expect(main).toContain('href="/products/laudline"');
+    expect(main).toContain('href="/products/laudeai"');
+    expect(main).not.toMatch(/href="\/(audit|calculator)"|\$[\d,]+|gross margin/i);
   });
 
   it.each(paths)("%s", async (path) => {

@@ -1,12 +1,15 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
+import { loadPublicTeam } from "~/lib/team.server";
+import { articleMarkdown, publicInsight, publicInsightIndex } from "~/lib/insights.server";
 import { cachedText, TEXT_CACHE_TTL_MS } from "~/lib/text-cache.server";
 import type { Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
 import { isPublishedProject, toProject } from "~/lib/adapters/project.server";
 import { COMPANY, COMPANY_ENTITY_STATEMENT, COMPANY_LOCATION_COPY, TIMELINE, WHITE_LABEL_PATH } from "~/lib/constants";
 import { allLandingPages } from "~/data/landing";
+import { CYBERSECURITY_QUOTE_PATH } from "~/data/landing/links";
 import { formatMoneyList, productPath, products } from "~/data/products";
 import { answers, answerView } from "~/data/answers";
 import { answerDoc } from "~/lib/agent-view/docs.server";
@@ -19,15 +22,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     status: 200,
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+      "Cache-Control": "no-store",
     },
   });
 };
 
 async function buildLlmsFullTxt(baseUrl: string) {
-  const [insights, backendProjects] = await Promise.all([
+  const [insights, backendProjects, team] = await Promise.all([
     fetchOptional<Insight[]>("/insights", []),
     fetchOptional<BackendProject[]>("/projects", []),
+    loadPublicTeam(),
   ]);
   const projects = backendProjects.filter(isPublishedProject).map(toProject);
   const landingSummaries = allLandingPages.map((page) => {
@@ -44,9 +48,10 @@ Contact: ${COMPANY.email} | ${COMPANY.phone}
 Model: Remote-first, serving clients worldwide.
 
 ==================================================
-SOFTWARE AND AGENCY DELIVERY
+SOFTWARE, CYBERSECURITY AND AGENCY DELIVERY
 ==================================================
-Weblaud builds AI workflows, receptionists, operations portals, and web and mobile apps. The project scope, timeline, and fixed fee are agreed before work starts. Typical engagements take ${TIMELINE.range}.
+Weblaud builds AI workflows, receptionists, operations portals, and web and mobile apps. The project scope, timeline, and fixed fee are agreed before work starts. Typical software projects take ${TIMELINE.range}.
+Cybersecurity reviews have a fixed fee for the agreed scope. Monthly support is quoted separately for recurring reviews, patch assistance and reporting. Request a security quote at ${baseUrl}${CYBERSECURITY_QUOTE_PATH}
 Pricing guide and starting-scope example: ${baseUrl}/software-development-cost
 Direct inquiries: ${baseUrl}/contact
 Agency partners receive a private pilot scope and quote while leading client communication: ${baseUrl}${WHITE_LABEL_PATH}
@@ -59,22 +64,10 @@ SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
 
 `;
 
-  insights.forEach((article, idx) => {
-    content += `### Article ${idx + 1}: ${article.title}\n`;
-    content += `URL: ${baseUrl}/insights/${article.slug}\n`;
-    content += `Author: ${article.author.name} (${article.author.role})\n`;
-    content += `Category: ${article.category} | Read Time: ${article.readTime}\n`;
-    content += `Summary: ${article.summary}\n`;
-    content += `Direct answer: ${article.directAnswer}\n`;
-    if (article.keyTakeaways.length) {
-      content += `Key takeaways:\n${article.keyTakeaways.map((takeaway) => `- ${takeaway}`).join("\n")}\n`;
-    }
-    content += "\n";
-    const articleBody = article.content
-      .map((section) => `${section.heading}\n${section.text.replace(/\]\(\/(?!\/)/g, `](${baseUrl}/`)}`)
-      .join("\n\n");
-    content += `Content:\n${articleBody}\n\n`;
-    content += `--------------------------------------------------\n\n`;
+  const published = publicInsightIndex(insights);
+  insights.forEach((article) => {
+    content += articleMarkdown(publicInsight(article, team, published), baseUrl);
+    content += "\n--------------------------------------------------\n\n";
   });
 
   content += `==================================================\n`;
@@ -121,7 +114,7 @@ SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
   content += `One buyer question per page. The same text as each page at ${baseUrl}/answers/<slug>, which is also available as Markdown at ${baseUrl}/answers/<slug>.md.\n\n`;
 
   answers.forEach((answer) => {
-    const doc = answerDoc(answerView(answer));
+    const doc = answerDoc(answerView(answer, team), baseUrl);
     content += `${renderMarkdown(doc, { frontmatter: false })}\nCanonical page: ${doc.canonical}\n\n`;
     content += `--------------------------------------------------\n\n`;
   });

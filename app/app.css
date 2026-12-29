@@ -16,6 +16,7 @@
     "Archivo Variable", "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-barlow: Barlow, sans-serif;
+  --font-inter: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
 
   /* Brand palette. Deliberately NOT in `@theme inline`: utilities then
      reference these as var(--color-*), so the light theme below can remap

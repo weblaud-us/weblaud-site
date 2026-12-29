@@ -1,8 +1,12 @@
 import { TIMELINE } from "~/lib/constants";
 import type { LandingPageConfig } from "~/lib/types";
-import { AI_WORKFLOW_AUTOMATION_PATH, AI_VOICE_RECEPTIONISTS_PATH } from "./links";
+import { digitalPartnerPage } from "./digital-partner";
+import { AI_WORKFLOW_AUTOMATION_PATH, AI_VOICE_RECEPTIONISTS_PATH, CYBERSECURITY_PATH, CYBERSECURITY_QUOTE_PATH } from "./links";
+
+const securityQuote = { label: "Request a security quote", to: CYBERSECURITY_QUOTE_PATH };
 
 export const solutionPages: LandingPageConfig[] = [
+  digitalPartnerPage,
   {
     slug: "ai-workflow-automation",
     path: AI_WORKFLOW_AUTOMATION_PATH,
@@ -126,6 +130,97 @@ export const solutionPages: LandingPageConfig[] = [
     breadcrumbName: "AI Receptionists for Business",
     articleBody:
       "Weblaud builds custom AI receptionists for after-hours and overflow calls. Each project defines call forwarding, eligible bookings, human handoffs, caller information, and the running costs for the agreed call flow.",
+  },
+  {
+    slug: "cybersecurity",
+    path: CYBERSECURITY_PATH,
+    articleType: "Article",
+    updatedAt: "2026-12-27",
+    badge: "Cybersecurity services",
+    h1: "Protect your applications, APIs and cloud infrastructure.",
+    subhead:
+      "Find out which security risks matter most and get help fixing them. Start with a one-time review or choose monthly support as your systems change.",
+    metaTitle: "Cybersecurity Services for Web Apps, APIs & Cloud | Weblaud",
+    metaDescription:
+      "Get a one-time security review for your web apps, APIs and cloud infrastructure, with prioritized fixes and optional monthly patch support and reporting.",
+    ctaLink: securityQuote,
+    secondaryCtaLink: { label: "Compare options", to: `${CYBERSECURITY_PATH}#service-options` },
+    ragHeading: "How a security review works",
+    ragAnswer:
+      "First, we agree in writing on the systems you authorize us to review and when we can work. We check those systems and give you a report that ranks risks by their impact on your business. You decide which fixes to approve. We make the agreed changes and verify the results.",
+    cardsTitle: "What we can review and maintain",
+    featureCards: [
+      {
+        title: "Websites and applications",
+        body: "Check sign-in, account recovery and permissions. For example, we can review whether a former employee still has access to customer records.",
+      },
+      {
+        title: "API security",
+        body: "Review how your API identifies callers, which records each account can access and whether responses include more customer data than the app needs.",
+      },
+      {
+        title: "Cloud infrastructure",
+        body: "Review who can change your cloud settings, which files are publicly accessible and how your team backs up and restores important data.",
+      },
+      {
+        title: "Ongoing security support",
+        body: "Schedule regular checks, get help applying patches and track open issues. A monthly report shows what changed, what we verified and what still needs attention.",
+      },
+    ],
+    serviceOptions: {
+      heading: "Choose the support you need",
+      items: [
+        {
+          title: "One-time security review",
+          body: "A good starting point before a launch or after a major change. We quote a fixed fee for the agreed review, report, fixes and follow-up checks.",
+        },
+        {
+          title: "Monthly security support",
+          body: "For teams that want regular help as they release updates. We quote a separate monthly fee based on the systems covered, review schedule and patching responsibilities.",
+        },
+      ],
+    },
+    faqs: [
+      {
+        question: "What will we receive after a review?",
+        answer:
+          "You get a written report with the systems we reviewed, findings ranked by priority, the potential impact and a recommended fix for each issue. We document which agreed fixes we verified and which items remain open.",
+      },
+      {
+        question: "Can you review an application another team built?",
+        answer:
+          "Yes. We can work with your current developers or maintainers. We agree on the access we need and who will make and approve changes before work starts.",
+      },
+      {
+        question: "Whose permission do you need?",
+        answer:
+          "We need written authorization from the owner or an authorized representative for each system in scope. We agree on the environments, timing and permitted activities, including any restrictions from third-party providers.",
+      },
+      {
+        question: "How do you handle confidential information?",
+        answer:
+          "For a quote, describe the type of system and what you want reviewed. Keep passwords, access keys and customer data out of the form. Before work begins, we agree on access, who can receive the report and how long to keep review materials.",
+      },
+      {
+        question: "How much does a security review cost?",
+        answer:
+          "The fee depends on the applications, APIs and cloud environments involved and the fixes you want included. We send a written scope and fixed quote before work starts. Monthly support is optional and priced separately.",
+      },
+      {
+        question: "Does monthly support include emergency response?",
+        answer:
+          "Monthly support covers scheduled reviews, patch assistance, follow-up checks and reporting. It excludes round-the-clock monitoring and emergency incident response.",
+      },
+    ],
+    discussion: {
+      heading: "What do you want",
+      highlight: "to protect?",
+      description: "Talk to an engineer about the systems you use, your biggest concern and whether a one-time review or monthly support fits your team.",
+      alternative: securityQuote,
+    },
+    breadcrumbName: "Cybersecurity",
+    articleBody:
+      "Weblaud reviews websites, applications, APIs and cloud infrastructure with written authorization. Clients receive prioritized findings, agreed fixes and verification for a fixed fee. Optional monthly support covers recurring reviews, patch assistance and reporting.",
   },
   {
     slug: "saas-mvp",

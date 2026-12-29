@@ -1,6 +1,8 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { publicSiteOrigin } from "~/lib/site-origin.server";
 import { fetchOptional } from "~/lib/api.server";
+import { loadPublicTeam } from "~/lib/team.server";
+import { profilePath } from "~/lib/team-attribution";
 import type { Career, Insight } from "~/lib/types";
 import { isPublishedProject, type BackendProject } from "~/lib/adapters/project.server";
 import { allLandingPages } from "~/data/landing";
@@ -34,37 +36,54 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     status: 200,
     headers: {
       "Content-Type": "application/xml",
-      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+      "Cache-Control": "no-store",
     },
   });
 };
 
 async function buildSitemap(baseUrl: string) {
-  const [projects, insights, careers] = await Promise.all([
+  const [projects, insights, careers, team] = await Promise.all([
     fetchOptional<BackendProject[]>("/projects", []),
     fetchOptional<Insight[]>("/insights", []),
     fetchOptional<Career[]>("/careers", []),
+    loadPublicTeam(),
   ]);
 
   // Fallback lastmod for pages without their own date. Update when static
   // content changes significantly.
   const defaultLastmod = "2026-08-06";
 
+  const insightsLastmod = insights.map((article) =>
+    articleISODate(article.updatedAt) || articleISODate(article.publishedAt)
+  ).filter(Boolean).sort().at(-1) ?? null;
+
   const staticPages = [
-    { path: "", priority: "1.0", changefreq: "weekly", lastmod: "2026-12-11" },
+    { path: "", priority: "1.0", changefreq: "weekly", lastmod: "2026-12-27" },
     { path: "/aboutus", priority: "0.8", changefreq: "monthly", lastmod: "2026-12-11" },
-    { path: "/services", priority: "0.9", changefreq: "weekly", lastmod: "2026-12-11" },
+    // No authoritative timestamp for removals or changes to roster order.
+    { path: "/team", priority: "0.8", changefreq: "weekly", lastmod: null },
+    { path: "/services", priority: "0.9", changefreq: "weekly", lastmod: "2026-12-27" },
     { path: WHITE_LABEL_PATH, priority: "0.8", changefreq: "monthly", lastmod: "2026-12-11" },
     { path: "/projects", priority: "0.8", changefreq: "weekly", lastmod: "2026-12-11" },
     { path: PRODUCTS_PATH, priority: "0.8", changefreq: "monthly", lastmod: PRODUCTS_UPDATED_AT },
     { path: "/calculator", priority: "0.9", changefreq: "weekly", lastmod: "2026-12-11" },
     { path: "/audit", priority: "0.9", changefreq: "monthly" },
-    { path: "/insights", priority: "0.9", changefreq: "weekly" },
+    { path: "/insights", priority: "0.9", changefreq: "weekly", lastmod: insightsLastmod },
     { path: "/career", priority: "0.7", changefreq: "weekly" },
-    { path: "/contact", priority: "0.7", changefreq: "yearly", lastmod: "2026-12-11" },
+    { path: "/contact", priority: "0.7", changefreq: "yearly", lastmod: "2026-12-27" },
     { path: "/privacy-policy", priority: "0.3", changefreq: "yearly" },
     { path: "/terms-of-service", priority: "0.3", changefreq: "yearly" },
   ];
+
+  const teamPages = team.flatMap((member) => {
+    const path = profilePath(member);
+    return path ? [{
+      path,
+      priority: "0.7",
+      changefreq: "monthly",
+      lastmod: articleISODate(member.publicUpdatedAt ?? "") || null,
+    }] : [];
+  });
 
   const projectPages = projects.filter(isPublishedProject).map((project) => ({
     path: `/projects/${project.slug}`,
@@ -117,10 +136,11 @@ async function buildSitemap(baseUrl: string) {
     path: string;
     priority: string;
     changefreq: string;
-    lastmod?: string;
+    lastmod?: string | null;
     images?: string[];
   }> = [
     ...staticPages,
+    ...teamPages,
     ...landingPages,
     ...answerPages,
     ...projectPages,
@@ -136,8 +156,8 @@ async function buildSitemap(baseUrl: string) {
       const { path, priority, changefreq, lastmod = defaultLastmod, images = [] } = page;
       return `
   <url>
-    <loc>${escapeXml(`${baseUrl}${path}`)}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${escapeXml(`${baseUrl}${path}`)}</loc>${lastmod ? `
+    <lastmod>${lastmod}</lastmod>` : ""}
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>${images.map((image) => `
     <image:image><image:loc>${escapeXml(image)}</image:loc></image:image>`).join("")}
@@ -148,5 +168,4 @@ async function buildSitemap(baseUrl: string) {
 `;
   return sitemap;
 }
-
 

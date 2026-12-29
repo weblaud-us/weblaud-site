@@ -56,7 +56,7 @@ export const PRICING = {
 export const COMPANY_LOCATION_COPY =
   "WEBLAUD LLC is registered in Wyoming, USA. Our engineering team is based in Bangladesh and works with clients worldwide.";
 
-export const COMPANY_FOOTER_TAGLINE = "AI and custom software to cut manual work.";
+export const COMPANY_FOOTER_TAGLINE = "AI, custom software and cybersecurity for your business.";
 
 /**
  * Who Weblaud is in one sentence, worded the same everywhere answer engines
@@ -64,7 +64,7 @@ export const COMPANY_FOOTER_TAGLINE = "AI and custom software to cut manual work
  * consistent entity. Change it here only.
  */
 export const COMPANY_ENTITY_STATEMENT =
-  "Weblaud LLC is a software company that builds AI voice receptionists, AI workflow automation and custom web and mobile software, with the scope and fixed fee agreed before work starts.";
+  "Weblaud LLC offers AI voice receptionists, AI workflow automation, custom web and mobile software, and cybersecurity reviews with optional monthly support.";
 
 /**
  * Company identity, contact, and location facts — SINGLE SOURCE OF TRUTH.

@@ -4,29 +4,24 @@ import Discuss from "~/components/aboutUs/discuss";
 import OurMissionAndStory from "~/components/aboutUs/ourMissionAndStory";
 import OurTrack from "~/components/aboutUs/ourTrack";
 import TheTeam from "~/components/aboutUs/theTeam";
-import { fetchOptional, resolveMediaUrl } from "~/lib/api.server";
-import { optimizeMediaUrl } from "~/lib/media";
-import type { AboutInfo, TeamMember } from "~/lib/types";
+import { fetchOptional } from "~/lib/api.server";
+import { loadPublicTeam } from "~/lib/team.server";
+import { profileIdentity, profilePath } from "~/lib/team-attribution";
+import type { AboutInfo } from "~/lib/types";
 import { COMPANY_LOCATION_COPY } from "~/lib/constants";
 
 export async function loader() {
   const [aboutInfo, team] = await Promise.all([
     fetchOptional<AboutInfo | null>("/about", null),
-    fetchOptional<TeamMember[]>("/team", []),
+    loadPublicTeam(),
   ]);
 
-  const resolvedTeam = team.map((member) => ({
-    ...member,
-    // Avatars render at most ~300 px; uploads are ~2 MB PNGs.
-    avatar: optimizeMediaUrl(resolveMediaUrl(member.avatar), 640),
-  }));
-
-  return { aboutInfo, team: resolvedTeam };
+  return { aboutInfo, team };
 }
 
 export function headers() {
   return {
-    "Cache-Control": "public, max-age=300, s-maxage=3600",
+    "Cache-Control": "private, no-store",
   };
 }
 
@@ -80,6 +75,7 @@ export function meta({ data }: Route.MetaArgs) {
           logo: "https://weblaud.com/favicon.png",
           employee: data?.team.map((member) => ({
             "@type": "Person",
+            ...profileIdentity(profilePath(member)),
             name: member.name,
             jobTitle: member.title,
             worksFor: { "@type": "Organization", name: "Weblaud LLC" },

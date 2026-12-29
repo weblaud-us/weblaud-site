@@ -38,7 +38,10 @@ export const INSIGHT_CATEGORIES = [
 ] as const;
 export type InsightCategory = (typeof INSIGHT_CATEGORIES)[number];
 
+export interface InsightLink { label: string; url: string }
+
 export interface InsightAuthor {
+  teamMemberId?: string;
   name: string;
   role: string;
   avatarUrl?: string;
@@ -71,6 +74,13 @@ export interface Insight {
   readTime: string;
   publishedAt: string;
   author: InsightAuthor;
+  reviewer?: { name: string; role: string };
+  cta?: InsightLink;
+  sources?: InsightLink[];
+  downloads?: InsightLink[];
+  relatedSlugs?: string[];
+  campaignId?: string;
+  articleNumber?: number;
   directAnswer: string;
   keyTakeaways: string[];
   content: InsightContentSection[];
@@ -156,10 +166,9 @@ export interface TeamMemberSocial {
   linkedin?: string;
   facebook?: string;
   twitter?: string;
-  [key: string]: string | undefined;
 }
 
-export interface TeamMember {
+export interface PublicTeamMember {
   _id: string;
   name: string;
   title: string;
@@ -168,6 +177,19 @@ export interface TeamMember {
   isActive: boolean;
   order: number;
   createdAt: string;
+  slug?: string;
+  headline?: string;
+  publicUpdatedAt?: string;
+}
+
+export interface PublicTeamStory extends PublicTeamMember {
+  slug: string;
+  headline: string;
+  chapters: { heading: string; text: string }[];
+  onYourProject: string[];
+  photo?: string;
+  photoAlt?: string;
+  photoCaption?: string;
 }
 
 export interface Testimonial {
@@ -407,6 +429,13 @@ export interface LandingFeatureCard {
   body: string;
 }
 
+export interface DiscussionCopy {
+  heading: string;
+  highlight: string;
+  description: string;
+  alternative: { label: string; to: string };
+}
+
 export interface LandingPageConfig {
   /** URL slug, e.g. "offshore-developers" or "saas-mvp". */
   slug: string;
@@ -427,6 +456,9 @@ export interface LandingPageConfig {
   /** Optional highlight cards (used by /solutions/* and some /vs/* pages). */
   cardsTitle?: string;
   featureCards?: LandingFeatureCard[];
+  /** Separately quoted ways to engage the team for this service. */
+  serviceOptions?: { heading: string; items: LandingFeatureCard[] };
+  discussion?: DiscussionCopy;
   /** Optional inline CTA button rendered above the RAG box (e.g. cost -> calculator). */
   ctaLink?: { label: string; to: string };
   secondaryCtaLink?: { label: string; to: string };
@@ -450,8 +482,8 @@ export interface LandingPageConfig {
 // copy rules; app/data/answers/answers.test.ts enforces them.
 // ---------------------------------------------------------------------------
 
-/** The three core offerings every answer belongs to (app/data/offerings.ts). */
-export type CoreOffering = "ai-voice-receptionists" | "custom-web-engineering" | "ai-workflow-automation";
+/** Each buyer answer belongs to one of the core offerings (app/data/offerings.ts). */
+export type CoreOffering = "ai-voice-receptionists" | "custom-web-engineering" | "ai-workflow-automation" | "cybersecurity";
 
 export type BuyerAnswerPricing =
   | {
